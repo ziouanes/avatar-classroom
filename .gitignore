@@ -1,0 +1,50 @@
+# ---- Build output ----
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+build/
+bld/
+*.dll
+*.exe
+*.pdb
+
+# ---- Visual Studio / Rider / VS Code ----
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+
+# ---- Claude Code local config ----
+.claude/
+
+# ---- Reference material (not part of the app) ----
+anam-mcp-main/
+
+# ---- Secrets: never commit API keys ----
+# The Anam API key lives in .NET user-secrets, OUTSIDE this repo.
+# These patterns are a safety net in case a key is ever placed locally.
+secrets.json
+appsettings.*.Local.json
+*.secrets.json
+.env
+
+# ---- NuGet ----
+*.nupkg
+packages/
+.nuget/
+
+# ---- SQLite (created at runtime; never commit local data) ----
+*.db
+*.db-shm
+*.db-wal
+
+# ---- OS junk ----
+Thumbs.db
+Desktop.ini
+.DS_Store

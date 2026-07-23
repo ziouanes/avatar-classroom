@@ -1,0 +1,109 @@
+@page
+@model g2soir2026.Pages.ManageModel
+@{
+    ViewData["Title"] = "Studio";
+    ViewData["Nav"] = "studio";
+}
+
+<section class="shell" style="padding-top:46px;">
+    <span class="eyebrow"><span class="live-dot"></span> Studio</span>
+    <h1 style="font-size:clamp(2rem,4.5vw,3rem);margin-top:16px;">Créez un cours que votre tuteur peut enseigner.</h1>
+    <p style="color:var(--ink-3);max-width:56ch;margin-top:12px;">Ajoutez un cours et collez le contenu à enseigner. L'avatar enseigne strictement à partir de ce que vous écrivez ici.</p>
+
+    @if (!string.IsNullOrEmpty(Model.Flash))
+    {
+        <div class="flash"><span class="live-dot"></span> @Model.Flash</div>
+    }
+</section>
+
+<section class="shell studio">
+    <!-- Formulaire de création -->
+    <form class="panel reveal" method="post" asp-page-handler="Create" enctype="multipart/form-data">
+        <h2 class="panel__title">Nouveau cours</h2>
+        <p class="panel__hint">Tout est optionnel sauf le titre — mais c'est le contenu qui fait la qualité de la leçon.</p>
+
+        <div class="field">
+            <label asp-for="Input.Titre">Titre</label>
+            <input class="input" asp-for="Input.Titre" placeholder="ex. Introduction au SQL" autocomplete="off" />
+            <span class="val-err" asp-validation-for="Input.Titre"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="Input.Description">Description courte</label>
+            <input class="input" asp-for="Input.Description" placeholder="Une ligne visible sur la carte du cours" autocomplete="off" />
+        </div>
+
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="Input.CategorieId">Catégorie</label>
+                <select class="select" asp-for="Input.CategorieId" asp-items="Model.CategoryOptions">
+                    <option value="">— aucune —</option>
+                </select>
+            </div>
+            <div class="field">
+                <label asp-for="Input.DureeHeures">Durée (h)</label>
+                <input class="input" type="number" min="0" asp-for="Input.DureeHeures" />
+            </div>
+        </div>
+
+        <div class="field">
+            <label asp-for="Input.Prix">Prix (€)</label>
+            <input class="input" type="number" min="0" step="0.01" asp-for="Input.Prix" />
+        </div>
+
+        <div class="field">
+            <label asp-for="MaterialFile">Importer un contenu (.md)</label>
+            <input class="input" type="file" asp-for="MaterialFile" accept=".md,.markdown,.txt" />
+            <span class="field-note">Optionnel — le texte d'un fichier Markdown devient le cours. Remplace le champ ci-dessous.</span>
+            <span class="val-err" asp-validation-for="MaterialFile"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="Input.Contenu">…ou tapez le contenu</label>
+            <textarea class="textarea" asp-for="Input.Contenu" placeholder="Collez la leçon : points clés, définitions, étapes, exemples. Le tuteur enseigne uniquement à partir de ceci."></textarea>
+            <span class="field-note">Gardez un format concis par leçon — les ~1500 premiers caractères sont envoyés au tuteur.</span>
+        </div>
+
+        <button type="submit" class="btn btn--primary">Ajouter le cours</button>
+    </form>
+
+    <!-- Cours existants -->
+    <div class="reveal">
+        <div class="sec-head" style="margin-top:0;padding-top:0;border-top:none;">
+            <h2>Vos cours</h2>
+            <span class="count">@Model.Formations.Count.ToString("00")</span>
+        </div>
+
+        @if (!Model.Formations.Any())
+        {
+            <div class="empty">Aucun cours pour le moment. Ajoutez-en un à gauche.</div>
+        }
+        else
+        {
+            <div class="roster">
+                @foreach (var f in Model.Formations)
+                {
+                    var hasMaterial = !string.IsNullOrWhiteSpace(f.Contenu);
+                    <div class="roster__item">
+                        <div>
+                            <h4>@f.Titre</h4>
+                            <div class="meta">
+                                @f.DureeHeures h · @f.Prix.ToString("0") € ·
+                                <span class="roster__has @(hasMaterial ? "yes" : "no")">
+                                    @(hasMaterial ? "● contenu défini" : "○ pas de contenu")
+                                </span>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <a class="btn btn--ghost" asp-page="/Admin/Modules" asp-route-formationId="@f.Id">Modules →</a>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@f.Id"
+                                  onsubmit="return confirm('Supprimer &quot;@f.Titre&quot; ?');">
+                                <button class="icon-btn" title="Supprimer le cours" aria-label="Supprimer le cours">✕</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

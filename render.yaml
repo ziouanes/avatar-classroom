@@ -1,0 +1,13 @@
+# Render Blueprint — deploy AvatarTutor for free.
+# In Render: New + → Blueprint → connect this repo. Then set ANAM__ApiKey.
+services:
+  - type: web
+    name: avatartutor
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    envVars:
+      - key: ANAM__ApiKey
+        sync: false          # set this secret manually in the Render dashboard
+      - key: ANAM__MaxSessionSeconds
+        value: "180"

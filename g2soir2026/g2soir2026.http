@@ -1,0 +1,29 @@
+@g2soir2026_HostAddress = http://localhost:5291
+
+### Catalogue (catégories)
+GET {{g2soir2026_HostAddress}}/api/catalogue
+Accept: application/json
+
+###
+GET {{g2soir2026_HostAddress}}/api/catalogue/1
+Accept: application/json
+
+### Formations
+GET {{g2soir2026_HostAddress}}/api/formation
+Accept: application/json
+
+###
+POST {{g2soir2026_HostAddress}}/api/formation
+Content-Type: application/json
+
+{
+  "titre": "ASP.NET Core Web API",
+  "description": "Construire une API REST en couches",
+  "prix": 1200.00,
+  "dureeHeures": 35,
+  "categorieId": 1
+}
+
+### WeatherForecast (template par défaut)
+GET {{g2soir2026_HostAddress}}/api/weatherforecast
+Accept: application/json

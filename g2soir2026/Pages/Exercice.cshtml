@@ -1,0 +1,30 @@
+@page
+@model g2soir2026.Pages.ExerciceModel
+@{
+    ViewData["Title"] = Model.Modalite!.Titre;
+    ViewData["Nav"] = "courses";
+}
+
+<section class="shell" style="padding-top:46px;">
+    <a asp-page="/FormationDetail" asp-route-formationId="@Model.FormationId" class="live__back">← Retour au cours</a>
+    <span class="eyebrow"><span class="live-dot"></span> Exercice</span>
+    <h1 style="font-size:clamp(1.8rem,4vw,2.6rem);margin-top:16px;">@Model.Modalite.Titre</h1>
+</section>
+
+<section class="shell">
+    <div class="panel reveal">
+        <h2 class="panel__title">Énoncé</h2>
+        <p style="white-space:pre-wrap;line-height:1.6;">@Model.Modalite.Contenu</p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Modalite.ReponseReference))
+        {
+            <button type="button" class="btn btn--ghost" onclick="document.getElementById('answer').style.display='block'; this.style.display='none';">
+                Révéler la réponse de référence
+            </button>
+            <div id="answer" style="display:none;margin-top:16px;">
+                <h2 class="panel__title">Réponse de référence</h2>
+                <p style="white-space:pre-wrap;line-height:1.6;">@Model.Modalite.ReponseReference</p>
+            </div>
+        }
+    </div>
+</section>

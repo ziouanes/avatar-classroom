@@ -1,0 +1,208 @@
+@page
+@model g2soir2026.Pages.LessonModel
+@{
+    ViewData["Title"] = Model.Formation!.Titre;
+    ViewData["Nav"] = "courses";
+}
+
+<section class="shell live">
+    <a asp-page="/Index" class="live__back">← Tous les cours</a>
+
+    <div class="live__head">
+        <span class="eyebrow">Leçon en direct</span>
+        <h1 style="margin-top:12px;">@Model.Formation.Titre</h1>
+        <p>@Model.Formation.Description</p>
+    </div>
+
+    <div class="stage-grid">
+        <!-- Scène -->
+        <div>
+            <div class="monitor">
+                <div id="tally" class="tally"><span class="dot"></span> <span id="tally-label">Hors antenne</span></div>
+                <video id="persona-video" autoplay playsinline></video>
+            </div>
+            <div class="controls">
+                <select id="avatar-select" class="select" title="Choisir votre tuteur" aria-label="Choisir votre tuteur" style="max-width:170px;"></select>
+                <button id="start-btn" class="btn btn--live">Démarrer la leçon</button>
+                <button id="stop-btn" class="btn btn--danger" disabled>Terminer la leçon</button>
+                <span id="status" class="status">Prêt</span>
+            </div>
+            <div id="toast-container"></div>
+        </div>
+
+        <!-- Barre latérale : transcription + saisie -->
+        <div class="sidebar">
+            <div class="feed">
+                <div class="feed__label"><span class="live-dot"></span> Transcription en direct</div>
+                <div id="transcript" class="transcript">
+                    <div class="t-placeholder">La transcription apparaîtra ici une fois la leçon démarrée — vous verrez exactement ce que le tuteur entend.</div>
+                </div>
+            </div>
+
+            <div class="feed composer">
+                <div class="feed__label">Poser une question</div>
+                <div class="composer__row">
+                    <input id="chat-input" class="input" type="text" placeholder="Tapez votre question…" disabled autocomplete="off" />
+                    <button id="send-btn" class="btn btn--primary" disabled>Envoyer</button>
+                </div>
+                <button id="talk-btn" class="btn btn--ghost ptt" disabled>🎤 Maintenir pour parler</button>
+                <div class="ptt-hint">Le micro reste coupé tant que vous ne maintenez pas le bouton.</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script type="module">
+    // SDK Anam via CDN ESM — pas d'étape de build.
+    import { createClient, AnamEvent } from "https://esm.sh/@@anam-ai/js-sdk@@latest";
+
+    const formationId = @Model.FormationId;
+    const modaliteId = @(Model.ModaliteId?.ToString() ?? "null");
+    const statusEl = document.getElementById("status");
+    const startBtn = document.getElementById("start-btn");
+    const stopBtn  = document.getElementById("stop-btn");
+    const transcriptEl = document.getElementById("transcript");
+    const chatInput = document.getElementById("chat-input");
+    const sendBtn  = document.getElementById("send-btn");
+    const talkBtn  = document.getElementById("talk-btn");
+    const tally    = document.getElementById("tally");
+    const tallyLabel = document.getElementById("tally-label");
+    const avatarSelect = document.getElementById("avatar-select");
+    let anamClient = null;
+    let transcriptStarted = false;
+    let localSeq = 0;
+    let tutorName = "Tuteur";
+
+    // Charge la liste des avatars disponibles et remplit le sélecteur.
+    (async () => {
+        try {
+            const res = await fetch("/api/anam/avatars");
+            const avatars = await res.json();
+            avatarSelect.innerHTML = avatars
+                .map(a => `<option value="${a.key}">${a.name}</option>`).join("");
+            tutorName = avatars[0]?.name ?? "Tuteur";
+        } catch {
+            avatarSelect.innerHTML = '<option value="">Par défaut</option>';
+        }
+    })();
+
+    function upsertLine(id, role, content) {
+        if (!transcriptStarted) { transcriptEl.innerHTML = ""; transcriptStarted = true; }
+        let line = document.getElementById("t-" + id);
+        if (!line) {
+            line = document.createElement("div");
+            line.id = "t-" + id;
+            line.className = "t-line " + (role === "user" ? "user" : "persona");
+            line.innerHTML = '<span class="who"></span><span class="body"></span>';
+            transcriptEl.appendChild(line);
+        }
+        line.querySelector(".who").textContent = role === "user" ? "Vous" : tutorName;
+        line.querySelector(".body").textContent = content;
+        transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    }
+
+    const onStreamEvent = (evt) => upsertLine(evt.id, evt.role, evt.content);
+
+    function sendTypedMessage() {
+        const text = chatInput.value.trim();
+        if (!text || !anamClient) return;
+        upsertLine("typed-" + (localSeq++), "user", text);
+        anamClient.sendUserMessage(text);
+        chatInput.value = "";
+        chatInput.focus();
+    }
+
+    function setLiveControls(enabled) {
+        chatInput.disabled = !enabled;
+        sendBtn.disabled = !enabled;
+        talkBtn.disabled = !enabled;
+    }
+
+    function setTally(on, label) {
+        tally.classList.toggle("on", on);
+        tallyLabel.textContent = label;
+    }
+
+    startBtn.addEventListener("click", async () => {
+        startBtn.disabled = true;
+        avatarSelect.disabled = true;
+        const avatarKey = avatarSelect.value || null;
+        tutorName = avatarSelect.options[avatarSelect.selectedIndex]?.text || tutorName;
+        statusEl.textContent = "Demande de session…";
+        try {
+            const res = await fetch("/api/anam/session-token", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ formationId, modaliteId, avatarKey })
+            });
+            if (!res.ok) {
+                let msg = res.statusText;
+                try {
+                    const errBody = await res.json();
+                    msg = errBody.error ?? msg;
+                    if (errBody.detail) msg += " — " + (typeof errBody.detail === 'string' ? errBody.detail : JSON.stringify(errBody.detail));
+                } catch { }
+                throw new Error(msg);
+            }
+            const { sessionToken } = await res.json();
+
+            anamClient = createClient(sessionToken);
+            anamClient.addListener(AnamEvent.MESSAGE_STREAM_EVENT_RECEIVED, onStreamEvent);
+            anamClient.muteInputAudio(); // push-to-talk : micro coupé au démarrage
+
+            statusEl.textContent = "Connexion…";
+            await anamClient.streamToVideoElement("persona-video");
+            setTally(true, "En direct");
+            statusEl.textContent = "En direct — tapez ci-dessous ou maintenez 🎤";
+            
+            const toast = document.getElementById("toast-container");
+            toast.innerHTML = `<div class="flash reveal" style="margin-top:20px;">✅ Connexion réussie ! La clé Anam fonctionne.</div>`;
+            setTimeout(() => { toast.innerHTML = ''; }, 6000);
+            
+            stopBtn.disabled = false;
+            setLiveControls(true);
+        } catch (e) {
+            statusEl.textContent = "Erreur : " + e.message;
+            startBtn.disabled = false;
+            avatarSelect.disabled = false;
+        }
+    });
+
+    stopBtn.addEventListener("click", () => {
+        anamClient?.stopStreaming();
+        setTally(false, "Hors antenne");
+        statusEl.textContent = "Leçon terminée";
+        stopBtn.disabled = true;
+        startBtn.disabled = false;
+        avatarSelect.disabled = false;
+        setLiveControls(false);
+    });
+
+    sendBtn.addEventListener("click", sendTypedMessage);
+    chatInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); sendTypedMessage(); }
+    });
+
+    const talkStart = (e) => {
+        e.preventDefault();
+        if (!anamClient) return;
+        anamClient.unmuteInputAudio();
+        talkBtn.classList.add("is-live");
+        talkBtn.textContent = "🎤 Écoute en cours… (relâchez pour envoyer)";
+        statusEl.textContent = "Écoute en cours…";
+    };
+    const talkEnd = () => {
+        if (!anamClient) return;
+        anamClient.muteInputAudio();
+        talkBtn.classList.remove("is-live");
+        talkBtn.textContent = "🎤 Maintenir pour parler";
+        statusEl.textContent = "En direct — tapez ci-dessous ou maintenez 🎤";
+    };
+    talkBtn.addEventListener("mousedown", talkStart);
+    talkBtn.addEventListener("touchstart", talkStart);
+    talkBtn.addEventListener("mouseup", talkEnd);
+    talkBtn.addEventListener("mouseleave", talkEnd);
+    talkBtn.addEventListener("touchend", talkEnd);
+</script>
+}

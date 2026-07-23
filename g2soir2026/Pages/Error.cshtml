@@ -1,0 +1,28 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Erreur";
+}
+
+<section class="shell" style="padding-top:46px;">
+    <h1 style="color:var(--red);">Erreur</h1>
+    <h2 style="color:var(--ink-3);">Une erreur est survenue lors du traitement de votre requête.</h2>
+
+    @if (Model.ShowRequestId)
+    {
+        <p>
+            <strong>Identifiant de la requête :</strong> <code>@Model.RequestId</code>
+        </p>
+    }
+
+    <h3>Mode développement</h3>
+    <p>
+        Le passage à l'environnement <strong>Development</strong> affiche des informations détaillées sur l'erreur survenue.
+    </p>
+    <p>
+        <strong>L'environnement Development ne doit pas être activé pour les applications déployées.</strong>
+        Il peut exposer des informations sensibles provenant des exceptions aux utilisateurs finaux.
+        Pour le débogage local, activez l'environnement <strong>Development</strong> en définissant la variable d'environnement
+        <strong>ASPNETCORE_ENVIRONMENT</strong> sur <strong>Development</strong> et en redémarrant l'application.
+    </p>
+</section>

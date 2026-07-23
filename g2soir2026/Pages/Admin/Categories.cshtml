@@ -1,0 +1,81 @@
+@page
+@model g2soir2026.Pages.Admin.CategoriesModel
+@{
+    ViewData["Title"] = "Catégories";
+    ViewData["Nav"] = "admin";
+}
+
+<section class="shell" style="padding-top:46px;">
+    <span class="eyebrow"><span class="live-dot"></span> Admin · Catégories</span>
+    <h1 style="font-size:clamp(1.8rem,4vw,2.6rem);margin-top:16px;">Catégories</h1>
+
+    @if (!string.IsNullOrEmpty(Model.Flash))
+    {
+        <div class="flash"><span class="live-dot"></span> @Model.Flash</div>
+    }
+</section>
+
+<section class="shell studio">
+    <form class="panel reveal" method="post" asp-page-handler="Save">
+        <h2 class="panel__title">Nouvelle catégorie / modifier</h2>
+        <input type="hidden" asp-for="Input.Id" />
+
+        <div class="field">
+            <label asp-for="Input.Nom">Nom</label>
+            <input class="input" asp-for="Input.Nom" placeholder="ex. Data & IA" autocomplete="off" />
+            <span class="val-err" asp-validation-for="Input.Nom"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="Input.Description">Description</label>
+            <input class="input" asp-for="Input.Description" placeholder="Une ligne" autocomplete="off" />
+        </div>
+
+        <button type="submit" class="btn btn--primary">Enregistrer la catégorie</button>
+    </form>
+
+    <div class="reveal">
+        <div class="sec-head" style="margin-top:0;padding-top:0;border-top:none;">
+            <h2>Toutes les catégories</h2>
+            <span class="count">@Model.Categories.Count.ToString("00")</span>
+        </div>
+
+        @if (!Model.Categories.Any())
+        {
+            <div class="empty">Aucune catégorie pour le moment.</div>
+        }
+        else
+        {
+            <div class="roster">
+                @foreach (var c in Model.Categories)
+                {
+                    <div class="roster__item">
+                        <div>
+                            <h4>@c.Nom</h4>
+                            <div class="meta">@c.Description</div>
+                        </div>
+                        <div style="display:flex;gap:8px;">
+                            <a class="btn btn--ghost" href="#"
+                               onclick="fillEdit(@c.Id,@Html.Raw(System.Text.Json.JsonSerializer.Serialize(c.Nom)),@Html.Raw(System.Text.Json.JsonSerializer.Serialize(c.Description ?? ""))); return false;">Modifier</a>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id"
+                                  onsubmit="return confirm('Supprimer &quot;@c.Nom&quot; ?');">
+                                <button class="icon-btn" title="Supprimer" aria-label="Supprimer">✕</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    function fillEdit(id, nom, desc) {
+        document.getElementById("Input_Id").value = id;
+        document.getElementById("Input_Nom").value = nom;
+        document.getElementById("Input_Description").value = desc;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+</script>
+}

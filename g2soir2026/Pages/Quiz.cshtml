@@ -1,0 +1,63 @@
+@page
+@model g2soir2026.Pages.QuizModel
+@{
+    ViewData["Title"] = Model.Modalite!.Titre;
+    ViewData["Nav"] = "courses";
+}
+
+<section class="shell" style="padding-top:46px;">
+    <a asp-page="/FormationDetail" asp-route-formationId="@Model.FormationId" class="live__back">← Retour au cours</a>
+    <span class="eyebrow"><span class="live-dot"></span> @Model.Modalite.Type</span>
+    <h1 style="font-size:clamp(1.8rem,4vw,2.6rem);margin-top:16px;">@Model.Modalite.Titre</h1>
+    @if (!string.IsNullOrWhiteSpace(Model.Modalite.Contenu))
+    {
+        <p style="color:var(--ink-3);max-width:60ch;margin-top:12px;">@Model.Modalite.Contenu</p>
+    }
+</section>
+
+<section class="shell">
+    @if (Model.Submitted)
+    {
+        <div class="panel reveal">
+            <h2 class="panel__title">Votre score</h2>
+            <p style="font-size:2rem;font-weight:700;">@Model.Score / @Model.Total</p>
+            <p style="color:var(--ink-3);">
+                @if (Model.Saved)
+                {
+                    <span>Résultat enregistré dans votre dossier.</span>
+                }
+                else
+                {
+                    <span>Inscrivez-vous depuis la page du cours pour sauvegarder vos résultats.</span>
+                }
+            </p>
+            <div style="display:flex;gap:8px;margin-top:12px;">
+                <a class="btn btn--ghost" asp-page="/Quiz" asp-route-modaliteId="@Model.ModaliteId">Réessayer</a>
+                <a class="btn btn--primary" asp-page="/FormationDetail" asp-route-formationId="@Model.FormationId">Retour au cours</a>
+            </div>
+        </div>
+    }
+    else if (!Model.Questions.Any())
+    {
+        <div class="empty">Aucune question dans ce quiz pour le moment.</div>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="Submit" asp-route-modaliteId="@Model.ModaliteId">
+            @foreach (var q in Model.Questions)
+            {
+                <div class="panel reveal" style="margin-bottom:16px;">
+                    <h3 style="margin-bottom:12px;">@q.Ordre. @q.Enonce</h3>
+                    @foreach (var ch in q.Choix)
+                    {
+                        <label style="display:flex;gap:10px;align-items:center;margin-bottom:8px;cursor:pointer;">
+                            <input type="radio" name="Answers[@q.Id]" value="@ch.Id" style="width:auto;" />
+                            <span>@ch.Texte</span>
+                        </label>
+                    }
+                </div>
+            }
+            <button type="submit" class="btn btn--primary">Soumettre les réponses</button>
+        </form>
+    }
+</section>

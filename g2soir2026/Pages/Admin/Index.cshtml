@@ -1,0 +1,37 @@
+@page
+@{
+    ViewData["Title"] = "Administration";
+    ViewData["Nav"] = "admin";
+}
+
+<section class="shell" style="padding-top:46px;">
+    <span class="eyebrow"><span class="live-dot"></span> Administration</span>
+    <h1 style="font-size:clamp(2rem,4.5vw,3rem);margin-top:16px;">Gérer la plateforme.</h1>
+    <p style="color:var(--ink-3);max-width:56ch;margin-top:12px;">Catégories, formations, modules, modalités, apprenants et inscriptions.</p>
+</section>
+
+<section class="shell">
+    <div class="grid">
+        <a class="card reveal" asp-page="/Admin/Categories">
+            <h3 class="card__title">Catégories</h3>
+            <p class="card__desc">Créer et organiser les catégories de cours.</p>
+        </a>
+        <a class="card reveal" asp-page="/Manage">
+            <h3 class="card__title">Formations</h3>
+            <p class="card__desc">Ajouter des cours et leur contenu pédagogique.</p>
+        </a>
+        <a class="card reveal" asp-page="/Admin/Apprenants">
+            <h3 class="card__title">Apprenants</h3>
+            <p class="card__desc">Gérer les apprenants.</p>
+        </a>
+        <a class="card reveal" asp-page="/Admin/Inscriptions">
+            <h3 class="card__title">Inscriptions</h3>
+            <p class="card__desc">Inscrire les apprenants aux formations.</p>
+        </a>
+    </div>
+
+    <p style="color:var(--ink-3);margin-top:24px;">
+        Gérez les modules et modalités depuis chaque formation sur l'écran
+        <a asp-page="/Manage">Formations</a>.
+    </p>
+</section>

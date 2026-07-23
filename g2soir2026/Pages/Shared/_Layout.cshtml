@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Avatar Classroom</title>
+    <meta name="description" content="Avatar Classroom — Plateforme de tutorat IA en direct. Apprenez avec un tuteur virtuel qui vous enseigne en temps réel." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="shell topbar__inner">
+            <a class="brand" asp-page="/Index">
+                <span class="brand__mark">🎓</span> Avatar Classroom
+            </a>
+            <nav class="nav">
+                <a asp-page="/Index" class="@(ViewData["Nav"] as string == "catalog" ? "is-active" : "")">Catalogue des cours</a>
+                <a asp-page="/Manage" class="@(ViewData["Nav"] as string == "studio" ? "is-active" : "")">Studio</a>
+                <a asp-page="/Admin/Index" class="@(ViewData["Nav"] as string == "admin" ? "is-active" : "")">Administration</a>
+            </nav>
+            <div class="topbar__profile">
+                <button class="topbar__notif" title="Notifications" aria-label="Notifications">🔔</button>
+                <div class="topbar__avatar" title="Profil">AC</div>
+            </div>
+        </div>
+    </header>
+
+    <main role="main">
+        @RenderBody()
+    </main>
+
+    <footer class="footer">
+        <div class="shell footer__inner">
+            <span>Avatar Classroom · Tutorat IA en direct</span>
+            <span>Construit avec .NET 8 · Anam</span>
+        </div>
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,109 @@
+@page
+@using g2soir2026.Models
+@model g2soir2026.Pages.Admin.ModalitesModel
+@{
+    ViewData["Title"] = "Modalités";
+    ViewData["Nav"] = "admin";
+    var typeOptions = Html.GetEnumSelectList<ModaliteType>();
+}
+
+<section class="shell" style="padding-top:46px;">
+    <a asp-page="/Admin/Modules" asp-route-formationId="@Model.Module!.FormationId" class="live__back">← Retour aux modules</a>
+    <span class="eyebrow"><span class="live-dot"></span> Admin · Modalités</span>
+    <h1 style="font-size:clamp(1.8rem,4vw,2.6rem);margin-top:16px;">@Model.Module.Titre — modalités</h1>
+
+    @if (!string.IsNullOrEmpty(Model.Flash))
+    {
+        <div class="flash"><span class="live-dot"></span> @Model.Flash</div>
+    }
+</section>
+
+<section class="shell studio">
+    <form class="panel reveal" method="post" asp-page-handler="Save" asp-route-moduleId="@Model.ModuleId">
+        <h2 class="panel__title">Nouvelle modalité / modifier</h2>
+        <input type="hidden" asp-for="Input.Id" />
+
+        <div class="field-row">
+            <div class="field">
+                <label asp-for="Input.Type">Type</label>
+                <select class="select" asp-for="Input.Type" asp-items="typeOptions"></select>
+            </div>
+            <div class="field">
+                <label asp-for="Input.Ordre">Ordre</label>
+                <input class="input" type="number" min="0" asp-for="Input.Ordre" />
+            </div>
+        </div>
+
+        <div class="field">
+            <label asp-for="Input.Titre">Titre</label>
+            <input class="input" asp-for="Input.Titre" placeholder="ex. Leçon : les variables" autocomplete="off" />
+            <span class="val-err" asp-validation-for="Input.Titre"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="Input.Contenu">Contenu</label>
+            <textarea class="textarea" asp-for="Input.Contenu" placeholder="Texte du cours (Cours) — c'est ce que l'avatar IA enseigne. Pour un Exercice, mettez l'énoncé ici."></textarea>
+            <span class="field-note">Pour un Cours, ceci alimente l'avatar (~1500 premiers caractères). Pour Quiz/Examen, ajoutez les questions après enregistrement.</span>
+        </div>
+
+        <div class="field">
+            <label asp-for="Input.ReponseReference">Réponse de référence (Exercice)</label>
+            <textarea class="textarea" asp-for="Input.ReponseReference" placeholder="Uniquement pour Exercice — la réponse modèle que les apprenants peuvent révéler."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn--primary">Enregistrer la modalité</button>
+    </form>
+
+    <div class="reveal">
+        <div class="sec-head" style="margin-top:0;padding-top:0;border-top:none;">
+            <h2>Modalités</h2>
+            <span class="count">@Model.Modalites.Count.ToString("00")</span>
+        </div>
+
+        @if (!Model.Modalites.Any())
+        {
+            <div class="empty">Aucune modalité pour le moment.</div>
+        }
+        else
+        {
+            <div class="roster">
+                @foreach (var md in Model.Modalites)
+                {
+                    var isQuiz = md.Type == ModaliteType.Quiz || md.Type == ModaliteType.Examen;
+                    <div class="roster__item">
+                        <div>
+                            <h4>@md.Ordre. @md.Titre</h4>
+                            <div class="meta"><span class="roster__has yes">@md.Type</span></div>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            @if (isQuiz)
+                            {
+                                <a class="btn btn--ghost" asp-page="/Admin/Quiz" asp-route-modaliteId="@md.Id">Questions →</a>
+                            }
+                            <a class="btn btn--ghost" href="#"
+                               onclick='fillEdit(@md.Id,@Html.Raw(System.Text.Json.JsonSerializer.Serialize(md.Titre)),@Html.Raw(System.Text.Json.JsonSerializer.Serialize(md.Type.ToString())),@Html.Raw(System.Text.Json.JsonSerializer.Serialize(md.Contenu ?? "")),@Html.Raw(System.Text.Json.JsonSerializer.Serialize(md.ReponseReference ?? "")),@md.Ordre); return false;'>Modifier</a>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@md.Id" asp-route-moduleId="@Model.ModuleId"
+                                  onsubmit="return confirm('Supprimer &quot;@md.Titre&quot; ?');">
+                                <button class="icon-btn" title="Supprimer" aria-label="Supprimer">✕</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    function fillEdit(id, titre, type, contenu, reponse, ordre) {
+        document.getElementById("Input_Id").value = id;
+        document.getElementById("Input_Titre").value = titre;
+        document.getElementById("Input_Type").value = type;
+        document.getElementById("Input_Contenu").value = contenu;
+        document.getElementById("Input_ReponseReference").value = reponse;
+        document.getElementById("Input_Ordre").value = ordre;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+</script>
+}

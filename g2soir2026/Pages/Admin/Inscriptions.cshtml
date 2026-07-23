@@ -1,0 +1,71 @@
+@page
+@model g2soir2026.Pages.Admin.InscriptionsModel
+@{
+    ViewData["Title"] = "Inscriptions";
+    ViewData["Nav"] = "admin";
+
+    string ApprenantName(int id) => Model.ApprenantNames.TryGetValue(id, out var n) ? n : $"#{id}";
+    string FormationTitre(int id) => Model.FormationTitres.TryGetValue(id, out var t) ? t : $"#{id}";
+}
+
+<section class="shell" style="padding-top:46px;">
+    <span class="eyebrow"><span class="live-dot"></span> Admin · Inscriptions</span>
+    <h1 style="font-size:clamp(1.8rem,4vw,2.6rem);margin-top:16px;">Inscriptions</h1>
+
+    @if (!string.IsNullOrEmpty(Model.Flash))
+    {
+        <div class="flash"><span class="live-dot"></span> @Model.Flash</div>
+    }
+</section>
+
+<section class="shell studio">
+    <form class="panel reveal" method="post" asp-page-handler="Enroll">
+        <h2 class="panel__title">Inscrire un apprenant</h2>
+
+        <div class="field">
+            <label asp-for="ApprenantId">Apprenant</label>
+            <select class="select" asp-for="ApprenantId" asp-items="Model.ApprenantOptions">
+                <option value="">— sélectionner —</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label asp-for="FormationId">Formation</label>
+            <select class="select" asp-for="FormationId" asp-items="Model.FormationOptions">
+                <option value="">— sélectionner —</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn--primary">Inscrire</button>
+    </form>
+
+    <div class="reveal">
+        <div class="sec-head" style="margin-top:0;padding-top:0;border-top:none;">
+            <h2>Toutes les inscriptions</h2>
+            <span class="count">@Model.Inscriptions.Count.ToString("00")</span>
+        </div>
+
+        @if (!Model.Inscriptions.Any())
+        {
+            <div class="empty">Aucune inscription pour le moment.</div>
+        }
+        else
+        {
+            <div class="roster">
+                @foreach (var i in Model.Inscriptions)
+                {
+                    <div class="roster__item">
+                        <div>
+                            <h4>@ApprenantName(i.ApprenantId)</h4>
+                            <div class="meta">@FormationTitre(i.FormationId) · @i.DateInscription.ToString("yyyy-MM-dd")</div>
+                        </div>
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@i.Id"
+                              onsubmit="return confirm('Supprimer cette inscription ?');">
+                            <button class="icon-btn" title="Supprimer" aria-label="Supprimer">✕</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

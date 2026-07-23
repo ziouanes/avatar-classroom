@@ -1,0 +1,87 @@
+@page
+@model g2soir2026.Pages.Admin.QuizModel
+@{
+    ViewData["Title"] = "Éditeur de quiz";
+    ViewData["Nav"] = "admin";
+}
+
+<section class="shell" style="padding-top:46px;">
+    <a asp-page="/Admin/Modalites" asp-route-moduleId="@Model.Modalite!.ModuleId" class="live__back">← Retour aux modalités</a>
+    <span class="eyebrow"><span class="live-dot"></span> Admin · @Model.Modalite.Type</span>
+    <h1 style="font-size:clamp(1.8rem,4vw,2.6rem);margin-top:16px;">@Model.Modalite.Titre — questions</h1>
+
+    @if (!string.IsNullOrEmpty(Model.Flash))
+    {
+        <div class="flash"><span class="live-dot"></span> @Model.Flash</div>
+    }
+</section>
+
+<section class="shell studio">
+    <form class="panel reveal" method="post" asp-page-handler="AddQuestion" asp-route-modaliteId="@Model.ModaliteId">
+        <h2 class="panel__title">Nouvelle question</h2>
+
+        <div class="field">
+            <label asp-for="Enonce">Question</label>
+            <input class="input" asp-for="Enonce" placeholder="ex. Quel mot-clé définit un type valeur ?" autocomplete="off" />
+            <span class="val-err" asp-validation-for="Enonce"></span>
+        </div>
+
+        <div class="field">
+            <label>Choix — sélectionnez la bonne réponse</label>
+            @for (var i = 0; i < 4; i++)
+            {
+                <div class="composer__row" style="margin-bottom:8px;">
+                    <input type="radio" name="CorrectIndex" value="@i" @(i == 0 ? "checked" : "") style="width:auto;" />
+                    <input class="input" name="Choix[@i]" placeholder="Choix @(i + 1)@(i < 2 ? " (obligatoire)" : " (optionnel)")" autocomplete="off" />
+                </div>
+            }
+            <span class="val-err" asp-validation-for="Choix"></span>
+            <span class="val-err" asp-validation-for="CorrectIndex"></span>
+        </div>
+
+        <button type="submit" class="btn btn--primary">Ajouter la question</button>
+    </form>
+
+    <div class="reveal">
+        <div class="sec-head" style="margin-top:0;padding-top:0;border-top:none;">
+            <h2>Questions</h2>
+            <span class="count">@Model.Questions.Count.ToString("00")</span>
+        </div>
+
+        @if (!Model.Questions.Any())
+        {
+            <div class="empty">Aucune question pour le moment.</div>
+        }
+        else
+        {
+            <div class="roster" style="display:block;">
+                @foreach (var q in Model.Questions)
+                {
+                    <div class="roster__item" style="align-items:flex-start;">
+                        <div>
+                            <h4>@q.Ordre. @q.Enonce</h4>
+                            <div class="meta">
+                                <ul style="margin:6px 0 0;padding-left:18px;">
+                                    @foreach (var ch in q.Choix)
+                                    {
+                                        <li>
+                                            @ch.Texte
+                                            @if (ch.EstCorrecte)
+                                            {
+                                                <span class="roster__has yes">● correcte</span>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                        <form method="post" asp-page-handler="DeleteQuestion" asp-route-id="@q.Id" asp-route-modaliteId="@Model.ModaliteId"
+                              onsubmit="return confirm('Supprimer cette question ?');">
+                            <button class="icon-btn" title="Supprimer" aria-label="Supprimer">✕</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>

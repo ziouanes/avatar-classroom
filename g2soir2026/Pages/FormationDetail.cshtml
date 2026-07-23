@@ -1,0 +1,103 @@
+@page
+@using g2soir2026.Models
+@model g2soir2026.Pages.FormationDetailModel
+@{
+    ViewData["Title"] = Model.Formation!.Titre;
+    ViewData["Nav"] = "courses";
+}
+
+<section class="shell" style="padding-top:46px;">
+    <a asp-page="/Index" class="live__back">← Tous les cours</a>
+    <span class="eyebrow"><span class="live-dot"></span> Formation</span>
+    <h1 style="font-size:clamp(2rem,4.5vw,3rem);margin-top:16px;">@Model.Formation.Titre</h1>
+    <p style="color:var(--ink-3);max-width:60ch;margin-top:12px;">@Model.Formation.Description</p>
+    <div class="hero__meta" style="margin-top:16px;">
+        <span><b>@Model.Formation.DureeHeures</b> h</span>
+        <span><b>@Model.Formation.Prix.ToString("0")</b> €</span>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Flash))
+    {
+        <div class="flash"><span class="live-dot"></span> @Model.Flash</div>
+    }
+</section>
+
+<section class="shell studio">
+    <!-- Inscription -->
+    <div class="panel reveal">
+        @if (Model.IsEnrolled && Model.CurrentApprenant != null)
+        {
+            <h2 class="panel__title">Vous êtes inscrit(e)</h2>
+            <p class="panel__hint">Connecté en tant que <b>@Model.CurrentApprenant.Nom</b> (@Model.CurrentApprenant.Email). Choisissez une modalité à droite pour commencer.</p>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Enroll" asp-route-formationId="@Model.FormationId">
+                <h2 class="panel__title">S'inscrire</h2>
+                <p class="panel__hint">Entrez votre nom et votre email pour vous inscrire — aucun mot de passe requis.</p>
+                <div class="field">
+                    <label asp-for="Nom">Nom</label>
+                    <input class="input" asp-for="Nom" placeholder="Votre nom complet" autocomplete="off" />
+                </div>
+                <div class="field">
+                    <label asp-for="Email">Email</label>
+                    <input class="input" type="email" asp-for="Email" placeholder="vous@exemple.com" autocomplete="off" />
+                </div>
+                <button type="submit" class="btn btn--primary">S'inscrire</button>
+            </form>
+        }
+    </div>
+
+    <!-- Programme -->
+    <div class="reveal">
+        <div class="sec-head" style="margin-top:0;padding-top:0;border-top:none;">
+            <h2>Programme</h2>
+            <span class="count">@Model.Modules.Count.ToString("00")</span>
+        </div>
+
+        @if (!Model.Modules.Any())
+        {
+            <div class="empty">Aucun module publié pour le moment.</div>
+        }
+        else
+        {
+            @foreach (var m in Model.Modules)
+            {
+                <div style="margin-bottom:22px;">
+                    <h3 style="margin-bottom:6px;">@m.Ordre. @m.Titre</h3>
+                    @if (!string.IsNullOrWhiteSpace(m.Description))
+                    {
+                        <p style="color:var(--ink-3);margin:0 0 10px;">@m.Description</p>
+                    }
+                    <div class="roster">
+                        @foreach (var md in m.Modalites)
+                        {
+                            <div class="roster__item">
+                                <div>
+                                    <h4>@md.Titre</h4>
+                                    <div class="meta"><span class="roster__has yes">@md.Type</span></div>
+                                </div>
+                                @if (md.Type == ModaliteType.Cours)
+                                {
+                                    <a class="btn btn--live" asp-page="/Lesson" asp-route-formationId="@Model.FormationId" asp-route-modaliteId="@md.Id">Commencer la leçon →</a>
+                                }
+                                else if (md.Type == ModaliteType.Exercice)
+                                {
+                                    <a class="btn btn--primary" asp-page="/Exercice" asp-route-modaliteId="@md.Id">Ouvrir l'exercice →</a>
+                                }
+                                else
+                                {
+                                    <a class="btn btn--primary" asp-page="/Quiz" asp-route-modaliteId="@md.Id">Passer le @md.Type →</a>
+                                }
+                            </div>
+                        }
+                        @if (!m.Modalites.Any())
+                        {
+                            <div class="empty">Aucune modalité dans ce module pour le moment.</div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</section>

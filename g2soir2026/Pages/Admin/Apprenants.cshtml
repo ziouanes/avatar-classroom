@@ -1,0 +1,82 @@
+@page
+@model g2soir2026.Pages.Admin.ApprenantsModel
+@{
+    ViewData["Title"] = "Apprenants";
+    ViewData["Nav"] = "admin";
+}
+
+<section class="shell" style="padding-top:46px;">
+    <span class="eyebrow"><span class="live-dot"></span> Admin · Apprenants</span>
+    <h1 style="font-size:clamp(1.8rem,4vw,2.6rem);margin-top:16px;">Apprenants</h1>
+
+    @if (!string.IsNullOrEmpty(Model.Flash))
+    {
+        <div class="flash"><span class="live-dot"></span> @Model.Flash</div>
+    }
+</section>
+
+<section class="shell studio">
+    <form class="panel reveal" method="post" asp-page-handler="Save">
+        <h2 class="panel__title">Nouvel apprenant / modifier</h2>
+        <input type="hidden" asp-for="Input.Id" />
+
+        <div class="field">
+            <label asp-for="Input.Nom">Nom</label>
+            <input class="input" asp-for="Input.Nom" placeholder="ex. Sara El Amrani" autocomplete="off" />
+            <span class="val-err" asp-validation-for="Input.Nom"></span>
+        </div>
+
+        <div class="field">
+            <label asp-for="Input.Email">Email</label>
+            <input class="input" type="email" asp-for="Input.Email" placeholder="sara@exemple.com" autocomplete="off" />
+            <span class="val-err" asp-validation-for="Input.Email"></span>
+        </div>
+
+        <button type="submit" class="btn btn--primary">Enregistrer l'apprenant</button>
+    </form>
+
+    <div class="reveal">
+        <div class="sec-head" style="margin-top:0;padding-top:0;border-top:none;">
+            <h2>Tous les apprenants</h2>
+            <span class="count">@Model.Apprenants.Count.ToString("00")</span>
+        </div>
+
+        @if (!Model.Apprenants.Any())
+        {
+            <div class="empty">Aucun apprenant pour le moment.</div>
+        }
+        else
+        {
+            <div class="roster">
+                @foreach (var a in Model.Apprenants)
+                {
+                    <div class="roster__item">
+                        <div>
+                            <h4>@a.Nom</h4>
+                            <div class="meta">@a.Email</div>
+                        </div>
+                        <div style="display:flex;gap:8px;">
+                            <a class="btn btn--ghost" href="#"
+                               onclick="fillEdit(@a.Id,@Html.Raw(System.Text.Json.JsonSerializer.Serialize(a.Nom)),@Html.Raw(System.Text.Json.JsonSerializer.Serialize(a.Email))); return false;">Modifier</a>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@a.Id"
+                                  onsubmit="return confirm('Supprimer &quot;@a.Nom&quot; ?');">
+                                <button class="icon-btn" title="Supprimer" aria-label="Supprimer">✕</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    function fillEdit(id, nom, email) {
+        document.getElementById("Input_Id").value = id;
+        document.getElementById("Input_Nom").value = nom;
+        document.getElementById("Input_Email").value = email;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+</script>
+}

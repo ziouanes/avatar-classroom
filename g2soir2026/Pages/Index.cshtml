@@ -1,0 +1,411 @@
+    @page
+@model IndexModel
+@{
+    ViewData["Title"] = "Catalogue des cours";
+    ViewData["Nav"] = "catalog";
+}
+
+<section class="shell hero">
+    <h1 class="reveal">Explorez nos <em>formations</em></h1>
+    <p class="hero__sub reveal">Choisissez un cours, filtrez par catégorie ou par prix, et lancez une leçon avec votre tuteur IA en temps réel.</p>
+</section>
+
+<section class="shell">
+    <div class="catalog">
+
+        <!-- ============ LEFT COLUMN: Filters ============ -->
+        <aside class="filter-sidebar reveal">
+            <div class="filter-sidebar__title">
+                <span>Filtres</span>
+                <button class="filter-reset" id="filter-reset">Réinitialiser</button>
+            </div>
+
+            <!-- Category checkboxes -->
+            <div class="filter-group">
+                <div class="filter-group__label">Catégorie</div>
+                @foreach (var cat in Model.CategoryNames)
+                {
+                    var catCount = Model.Formations.Count(f => f.CategorieId == cat.Key);
+                    <label class="filter-check">
+                        <input type="checkbox" value="@cat.Key" data-filter="cat" />
+                        <span>@cat.Value</span>
+                        <span class="filter-count">@catCount</span>
+                    </label>
+                }
+                <label class="filter-check">
+                    <input type="checkbox" value="none" data-filter="cat" />
+                    <span>Sans catégorie</span>
+                    <span class="filter-count">@Model.Formations.Count(f => !f.CategorieId.HasValue)</span>
+                </label>
+            </div>
+
+            <!-- Price range -->
+            <div class="filter-group">
+                <div class="filter-group__label">Prix maximum</div>
+                <div class="filter-range">
+                    <div class="filter-range__header">
+                        <span class="filter-range__value" id="price-display">500 €</span>
+                    </div>
+                    <input type="range" id="filter-price" min="0" max="500" value="500" step="10" />
+                </div>
+            </div>
+
+            <!-- Duration range -->
+            <div class="filter-group">
+                <div class="filter-group__label">Durée maximum</div>
+                <div class="filter-range">
+                    <div class="filter-range__header">
+                        <span class="filter-range__value" id="duration-display">100 h</span>
+                    </div>
+                    <input type="range" id="filter-duration" min="0" max="100" value="100" step="5" />
+                </div>
+            </div>
+
+            <!-- Quick filter pills -->
+            <div class="filter-group">
+                <div class="filter-group__label">Filtres rapides</div>
+                <div class="filter-pills">
+                    <button class="filter-pill" data-quick="free">Gratuit</button>
+                    <button class="filter-pill" data-quick="short">&lt; 10h</button>
+                    <button class="filter-pill" data-quick="beginner">Débutant</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ============ CENTER COLUMN: Search + Grid ============ -->
+        <div class="catalog-main">
+            <!-- Search bar -->
+            <div class="search-bar reveal">
+                <span class="search-bar__icon">🔍</span>
+                <input class="search-bar__input" id="search-input" type="text" placeholder="Rechercher un cours par titre ou description…" autocomplete="off" />
+            </div>
+
+            <!-- Active filter tags -->
+            <div class="filter-tags" id="filter-tags"></div>
+
+            <!-- Results count -->
+            <div class="results-count reveal" id="results-count">
+                <b>@Model.Formations.Count</b> cours trouvés
+            </div>
+
+            <!-- Course grid -->
+            @if (!Model.Formations.Any())
+            {
+                <div class="empty">
+                    Aucun cours pour le moment. Rendez-vous au <a asp-page="/Manage">Studio</a> pour en ajouter un.
+                </div>
+            }
+            else
+            {
+                <div class="grid" id="course-grid">
+                    @foreach (var f in Model.Formations)
+                    {
+                        <div class="card reveal"
+                             data-id="@f.Id"
+                             data-title="@f.Titre"
+                             data-desc="@f.Description"
+                             data-prix="@f.Prix"
+                             data-duree="@f.DureeHeures"
+                             data-cat-id="@(f.CategorieId?.ToString() ?? "none")"
+                             data-cat-name="@Model.CategoryLabel(f)"
+                             onclick="selectCourse(this)">
+                            <span class="card__tag">@Model.CategoryLabel(f)</span>
+                            <h3 class="card__title">@f.Titre</h3>
+                            <p class="card__desc">@f.Description</p>
+                            <div class="card__meta">
+                                <span><b>@f.DureeHeures</b> h</span>
+                                <span>·</span>
+                                <span><b>@(f.Prix == 0 ? "Gratuit" : f.Prix.ToString("0") + " €")</b></span>
+                            </div>
+                            <div class="card__actions">
+                                <a class="btn btn--primary btn--sm" asp-page="/FormationDetail" asp-route-formationId="@f.Id" onclick="event.stopPropagation();">S'inscrire</a>
+                                <a class="btn btn--outline btn--sm" asp-page="/FormationDetail" asp-route-formationId="@f.Id" onclick="event.stopPropagation();">Aperçu</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- No results after filtering -->
+                <div class="empty" id="no-results" style="display:none;">
+                    Aucun cours ne correspond à vos filtres. Essayez de modifier vos critères.
+                </div>
+            }
+        </div>
+
+        <!-- ============ RIGHT COLUMN: Detail panel ============ -->
+        <div class="detail-panel reveal" id="detail-panel">
+            <div class="detail-panel__empty" id="detail-empty">
+                <div class="detail-panel__empty-icon">📚</div>
+                <div class="detail-panel__empty-text">Sélectionnez un cours pour voir les détails</div>
+            </div>
+            <div id="detail-content" style="display:none;">
+                <span class="detail-panel__tag" id="detail-tag"></span>
+                <h2 class="detail-panel__title" id="detail-title"></h2>
+                <p class="detail-panel__desc" id="detail-desc"></p>
+
+                <div class="detail-panel__meta">
+                    <div class="detail-panel__meta-item">
+                        <span class="detail-panel__meta-label">Durée</span>
+                        <span class="detail-panel__meta-value" id="detail-duration"></span>
+                    </div>
+                    <div class="detail-panel__meta-item">
+                        <span class="detail-panel__meta-label">Prix</span>
+                        <span class="detail-panel__meta-value" id="detail-price"></span>
+                    </div>
+                </div>
+
+                <div class="detail-panel__section">
+                    <div class="detail-panel__section-title">Programme</div>
+                    <ul class="syllabus-list" id="detail-syllabus">
+                        <li class="syllabus-item">
+                            <span class="syllabus-item__num">1</span>
+                            <span>Introduction et objectifs</span>
+                        </li>
+                        <li class="syllabus-item">
+                            <span class="syllabus-item__num">2</span>
+                            <span>Concepts fondamentaux</span>
+                        </li>
+                        <li class="syllabus-item">
+                            <span class="syllabus-item__num">3</span>
+                            <span>Exercices pratiques</span>
+                        </li>
+                        <li class="syllabus-item">
+                            <span class="syllabus-item__num">4</span>
+                            <span>Évaluation finale</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="detail-panel__section">
+                    <div class="detail-panel__section-title">Instructeur</div>
+                    <div class="instructor">
+                        <div class="instructor__avatar">🤖</div>
+                        <div>
+                            <div class="instructor__name">Tuteur Avatar IA</div>
+                            <div class="instructor__role">Enseignement assisté par IA</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-panel__actions">
+                    <a class="btn btn--primary" id="detail-enroll-btn" href="#">S'inscrire</a>
+                    <a class="btn btn--outline" id="detail-preview-btn" href="#">Aperçu</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    // ---- State ----
+    const cards = Array.from(document.querySelectorAll('.card[data-id]'));
+    const grid = document.getElementById('course-grid');
+    const noResults = document.getElementById('no-results');
+    const resultsCount = document.getElementById('results-count');
+    const searchInput = document.getElementById('search-input');
+    const filterTags = document.getElementById('filter-tags');
+    const priceSlider = document.getElementById('filter-price');
+    const durationSlider = document.getElementById('filter-duration');
+    const priceDisplay = document.getElementById('price-display');
+    const durationDisplay = document.getElementById('duration-display');
+    const resetBtn = document.getElementById('filter-reset');
+
+    // Detail panel elements
+    const detailPanel = document.getElementById('detail-panel');
+    const detailEmpty = document.getElementById('detail-empty');
+    const detailContent = document.getElementById('detail-content');
+    const detailTag = document.getElementById('detail-tag');
+    const detailTitle = document.getElementById('detail-title');
+    const detailDesc = document.getElementById('detail-desc');
+    const detailDuration = document.getElementById('detail-duration');
+    const detailPrice = document.getElementById('detail-price');
+    const detailEnrollBtn = document.getElementById('detail-enroll-btn');
+    const detailPreviewBtn = document.getElementById('detail-preview-btn');
+
+    // ---- Select course → detail panel ----
+    function selectCourse(cardEl) {
+        cards.forEach(c => c.classList.remove('is-selected'));
+        cardEl.classList.add('is-selected');
+
+        const id = cardEl.dataset.id;
+        const title = cardEl.dataset.title;
+        const desc = cardEl.dataset.desc;
+        const prix = parseFloat(cardEl.dataset.prix);
+        const duree = cardEl.dataset.duree;
+        const catName = cardEl.dataset.catName;
+
+        detailTag.textContent = catName;
+        detailTitle.textContent = title;
+        detailDesc.textContent = desc || 'Aucune description disponible.';
+        detailDuration.textContent = duree + ' h';
+        detailPrice.textContent = prix === 0 ? 'Gratuit' : prix.toFixed(0) + ' €';
+
+        const base = '/FormationDetail?formationId=' + id;
+        detailEnrollBtn.href = base;
+        detailPreviewBtn.href = base;
+
+        detailEmpty.style.display = 'none';
+        detailContent.style.display = 'block';
+    }
+
+    // ---- Filtering logic ----
+    function getActiveFilters() {
+        const catChecks = Array.from(document.querySelectorAll('[data-filter="cat"]:checked'));
+        const activeCats = catChecks.map(cb => cb.value);
+        const maxPrice = parseInt(priceSlider.value);
+        const maxDuration = parseInt(durationSlider.value);
+        const searchTerm = searchInput.value.trim().toLowerCase();
+        const quickPills = Array.from(document.querySelectorAll('.filter-pill.is-active'));
+        const quickFilters = quickPills.map(p => p.dataset.quick);
+
+        return { activeCats, maxPrice, maxDuration, searchTerm, quickFilters };
+    }
+
+    function applyFilters() {
+        const { activeCats, maxPrice, maxDuration, searchTerm, quickFilters } = getActiveFilters();
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+            const catId = card.dataset.catId;
+            const prix = parseFloat(card.dataset.prix);
+            const duree = parseInt(card.dataset.duree);
+            const title = card.dataset.title.toLowerCase();
+            const desc = (card.dataset.desc || '').toLowerCase();
+
+            let show = true;
+
+            // Category filter
+            if (activeCats.length > 0 && !activeCats.includes(catId)) show = false;
+
+            // Price filter
+            if (prix > maxPrice) show = false;
+
+            // Duration filter
+            if (duree > maxDuration) show = false;
+
+            // Search filter
+            if (searchTerm && !title.includes(searchTerm) && !desc.includes(searchTerm)) show = false;
+
+            // Quick filters
+            if (quickFilters.includes('free') && prix !== 0) show = false;
+            if (quickFilters.includes('short') && duree >= 10) show = false;
+
+            card.style.display = show ? '' : 'none';
+            if (show) visibleCount++;
+        });
+
+        // Update count
+        resultsCount.innerHTML = '<b>' + visibleCount + '</b> cours trouvé' + (visibleCount !== 1 ? 's' : '');
+
+        // No results state
+        if (noResults) {
+            noResults.style.display = visibleCount === 0 && cards.length > 0 ? '' : 'none';
+        }
+
+        updateFilterTags();
+    }
+
+    function updateFilterTags() {
+        const { activeCats, maxPrice, maxDuration, searchTerm, quickFilters } = getActiveFilters();
+        let html = '';
+
+        // Category tags
+        activeCats.forEach(catId => {
+            const label = catId === 'none' ? 'Sans catégorie' :
+                (document.querySelector(`[data-filter="cat"][value="${catId}"]`)?.parentElement?.querySelector('span')?.textContent || catId);
+            html += `<span class="filter-tag">${label} <span class="filter-tag__remove" onclick="removeCatFilter('${catId}')">✕</span></span>`;
+        });
+
+        // Price tag
+        if (maxPrice < 500) {
+            html += `<span class="filter-tag">≤ ${maxPrice} € <span class="filter-tag__remove" onclick="resetPrice()">✕</span></span>`;
+        }
+
+        // Duration tag
+        if (maxDuration < 100) {
+            html += `<span class="filter-tag">≤ ${maxDuration} h <span class="filter-tag__remove" onclick="resetDuration()">✕</span></span>`;
+        }
+
+        // Search tag
+        if (searchTerm) {
+            html += `<span class="filter-tag">"${searchTerm}" <span class="filter-tag__remove" onclick="clearSearch()">✕</span></span>`;
+        }
+
+        // Quick filter tags
+        const quickLabels = { free: 'Gratuit', short: '< 10h', beginner: 'Débutant' };
+        quickFilters.forEach(q => {
+            html += `<span class="filter-tag">${quickLabels[q]} <span class="filter-tag__remove" onclick="removeQuick('${q}')">✕</span></span>`;
+        });
+
+        filterTags.innerHTML = html;
+    }
+
+    // ---- Filter event handlers ----
+    document.querySelectorAll('[data-filter="cat"]').forEach(cb => {
+        cb.addEventListener('change', applyFilters);
+    });
+
+    priceSlider.addEventListener('input', () => {
+        priceDisplay.textContent = priceSlider.value + ' €';
+        applyFilters();
+    });
+
+    durationSlider.addEventListener('input', () => {
+        durationDisplay.textContent = durationSlider.value + ' h';
+        applyFilters();
+    });
+
+    searchInput.addEventListener('input', applyFilters);
+
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+            pill.classList.toggle('is-active');
+            applyFilters();
+        });
+    });
+
+    // ---- Filter removal helpers ----
+    function removeCatFilter(catId) {
+        const cb = document.querySelector(`[data-filter="cat"][value="${catId}"]`);
+        if (cb) { cb.checked = false; applyFilters(); }
+    }
+    function resetPrice() {
+        priceSlider.value = 500;
+        priceDisplay.textContent = '500 €';
+        applyFilters();
+    }
+    function resetDuration() {
+        durationSlider.value = 100;
+        durationDisplay.textContent = '100 h';
+        applyFilters();
+    }
+    function clearSearch() {
+        searchInput.value = '';
+        applyFilters();
+    }
+    function removeQuick(key) {
+        const pill = document.querySelector(`.filter-pill[data-quick="${key}"]`);
+        if (pill) { pill.classList.remove('is-active'); applyFilters(); }
+    }
+
+    // ---- Reset all ----
+    resetBtn.addEventListener('click', () => {
+        document.querySelectorAll('[data-filter="cat"]').forEach(cb => cb.checked = false);
+        priceSlider.value = 500;
+        priceDisplay.textContent = '500 €';
+        durationSlider.value = 100;
+        durationDisplay.textContent = '100 h';
+        searchInput.value = '';
+        document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('is-active'));
+        cards.forEach(c => c.classList.remove('is-selected'));
+        detailEmpty.style.display = '';
+        detailContent.style.display = 'none';
+        applyFilters();
+    });
+
+    // Expose selectCourse globally
+    window.selectCourse = selectCourse;
+</script>
+}
