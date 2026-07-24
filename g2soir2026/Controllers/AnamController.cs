@@ -24,10 +24,9 @@ namespace g2soir2026.Controllers
         // Catalogue d'avatars proposés à l'apprenant.
         private static readonly List<AvatarPreset> Avatars = new()
         {
-            new("mia",     "Mia",     "edf6fdcb-acab-44b8-b974-ded72665ee26", "cara-3", "de23e340-1416-4dd8-977d-065a7ca11697"),
-            new("anne",    "Anne",    "27e12daa-50fc-4384-93c2-ebca73f1f78d", "cara-3", "90a1acd3-4fc0-11f1-84b0-52bacf74fa75"),
-            new("gabriel", "Gabriel", "6cc28442-cccd-42a8-b6e4-24b7210a09c5", "cara-4", "91a47e5a-4fc0-11f1-84b0-52bacf74fa75"),
-            new("finn",    "Finn",    "8a339c9f-0666-46bd-ab27-e90acd0409dc", "cara-3", "90c1fb05-4fc0-11f1-84b0-52bacf74fa75"),
+          
+            new("said", "Said", "6cc28442-cccd-42a8-b6e4-24b7210a09c5", "cara-4", "91a47e5a-4fc0-11f1-84b0-52bacf74fa75"),
+            new("omar",    "Omar",    "8a339c9f-0666-46bd-ab27-e90acd0409dc", "cara-3", "90c1fb05-4fc0-11f1-84b0-52bacf74fa75"),
         };
 
         private readonly IServices<Formation> _formations;

@@ -1,73 +1,188 @@
-# AvatarTutor
+# AvatarTutor — Classe Virtuelle avec Tuteur IA
 
-An MVP web app where a student picks a course ("formation") and takes a **live lesson from an AI avatar tutor** that teaches the topic and answers questions — by voice or by text chat.
+Une application web où un étudiant parcourt un catalogue de formations, choisit un cours et suit une **leçon en direct avec un tuteur avatar IA** qui enseigne le sujet et répond à ses questions — par la voix ou par chat texte.
 
-Built on an ASP.NET Core **.NET 8** Web API (layered: **Controllers → Services → DAO / EF Core**, SQL Server) and driven by the **[Anam AI](https://anam.ai)** talking-avatar SDK.
+Construite sur **ASP.NET Core .NET 8** (architecture en couches : **Controllers → Services → DAO / EF Core**, base SQLite) et propulsée par le SDK d'avatar parlant **[Anam AI](https://anam.ai)**.
 
-> Originally scaffolded as the `g2soir2026` formation-catalog API; extended with an AI-avatar lesson feature.
-
----
-
-## Features
-
-- Browse seeded formations and start a lesson in one click.
-- Live **AI avatar** (Anam "Cara") that teaches the selected course in French.
-- **Voice** interaction with **push-to-talk** (mic muted until you hold the button — avoids echo cutting your speech off).
-- **Text chat** fallback — type a question, the avatar answers by voice.
-- **Live transcript** of both sides, so you can see exactly what the avatar heard.
-- Every started lesson is logged to an `AiSessions` table.
-- Token-conscious by design: short system prompt, brief answers, GPT-4o-mini, and a 3-minute session cap (configurable).
+> Projet initialement créé sous le nom `g2soir2026` (catalogue de formations), étendu avec une fonctionnalité de leçon en direct pilotée par un avatar IA.
 
 ---
 
-## Prerequisites
+## Fonctionnalités
 
-| Tool | Why |
-|------|-----|
-| [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) | build & run |
-| SQL Server **LocalDB** (ships with Visual Studio) *or* any SQL Server | database |
-| `dotnet-ef` tool (`dotnet tool install --global dotnet-ef --version 8.*`) | create the DB |
-| An **Anam API key** — free signup at [lab.anam.ai](https://lab.anam.ai) → [API keys](https://lab.anam.ai/api-keys) | drives the avatar |
+- 📚 **Catalogue de formations** — Parcourir les formations disponibles, organisées par catégories, avec description, prix et durée.
+- 🎓 **Leçon en direct avec avatar IA** — Démarrer une leçon en un clic : un avatar animé (Anam « Cara ») enseigne le cours choisi en français.
+- 🎤 **Interaction vocale (push-to-talk)** — Le micro est coupé par défaut ; maintenez le bouton 🎤 pour parler à l'avatar, ce qui évite que l'écho coupe votre parole.
+- ⌨️ **Chat texte** — Alternative au micro : tapez votre question, l'avatar répond oralement.
+- 📝 **Transcription en direct** — Tout l'échange (vos questions et les réponses de l'avatar) est affiché en temps réel dans un panneau latéral.
+- 📊 **Journalisation des sessions** — Chaque leçon démarrée est enregistrée dans la table `AiSessions` (formation, nom de l'étudiant, horodatage).
+- 💰 **Optimisé en tokens** — Prompt système court, réponses brèves (2 phrases max), modèle GPT-4o-mini (le moins cher), et durée de session plafonnée à 3 minutes par défaut.
+- 📝 **Quiz et exercices** — Chaque formation peut contenir des modules avec des modalités de type Cours, Exercice, Quiz ou Examen.
+- 🛠️ **Interface d'administration** — Gestion des formations, modules et modalités via des pages dédiées.
 
 ---
 
-## Setup
+## Comment ça marche
 
-All commands run from the inner project folder:
+### Architecture globale
+
+```
+┌─────────────┐      ┌──────────────────────┐      ┌─────────────┐
+│  Navigateur │◄────►│  ASP.NET Core (.NET 8)│◄────►│  SQLite DB  │
+│  (Razor +   │      │                      │      │ (formations,│
+│   Anam SDK) │      │  Controllers         │      │  sessions…) │
+└──────┬──────┘      │  Services            │      └─────────────┘
+       │             │  DAO (EF Core)       │
+       │             └──────────┬───────────┘
+       │                        │
+       │                        ▼
+       │             ┌──────────────────────┐
+       └────────────►│   API Anam AI        │
+         WebRTC      │  (avatar + voix +    │
+         (vidéo +    │   LLM GPT-4o-mini)   │
+          audio)     └──────────────────────┘
+```
+
+L'application suit une **architecture 3 couches** classique :
+
+| Couche | Rôle | Fichiers |
+|--------|------|----------|
+| **Controllers** | Reçoivent les requêtes HTTP (API REST + pages Razor) | `AnamController`, `FormationController`, `CatalogueController`, etc. |
+| **Services** | Logique métier générique (CRUD) | `IServices<T>` → `VService<T>` |
+| **DAO / Infra** | Accès aux données via Entity Framework Core | `IDao<T>` → `DaoImpl<T>`, `MyContext` |
+
+### Modèle de données
+
+```
+Categorie (1) ──► (N) Formation (1) ──► (N) Module (1) ──► (N) Modalite
+                          │                                      │
+                          │                                      ├── Type : Cours / Exercice / Quiz / Examen
+                          │                                      ├── Contenu (support pédagogique)
+                          │                                      └── Questions (pour Quiz / Examen)
+                          │
+                          ├──► (N) Sessionf (sessions de formation)
+                          └──► (N) AiSession (sessions IA journalisées)
+```
+
+- **Formation** : un cours avec titre, description, contenu pédagogique, prix et durée.
+- **Module** : un chapitre au sein d'une formation (ex: « Module 1 — Introduction »).
+- **Modalite** : une unité pédagogique au sein d'un module — peut être un Cours, un Exercice, un Quiz ou un Examen. Chaque modalité a son propre contenu et peut contenir des questions.
+- **AiSession** : trace chaque leçon IA démarrée (quelle formation, quel étudiant, quand).
+
+### Flux d'une leçon IA — étape par étape
+
+```
+Étudiant                    Serveur ASP.NET              API Anam AI
+   │                              │                           │
+   │  1. Clique "Démarrer"        │                           │
+   │  ──────────────────────────► │                           │
+   │  POST /api/anam/session-token│                           │
+   │  { formationId, avatarKey }  │                           │
+   │                              │                           │
+   │                              │  2. Construit le prompt   │
+   │                              │     à partir du contenu   │
+   │                              │     de la formation       │
+   │                              │                           │
+   │                              │  3. Appelle l'API Anam    │
+   │                              │  ──────────────────────► │
+   │                              │  POST /v1/auth/session-   │
+   │                              │  token (clé API secrète)  │
+   │                              │                           │
+   │                              │  4. Reçoit un token       │
+   │                              │  ◄────────────────────── │
+   │                              │  { sessionToken: "..." }  │
+   │                              │                           │
+   │                              │  5. Enregistre une        │
+   │                              │     AiSession en BDD      │
+   │                              │                           │
+   │  6. Reçoit le token          │                           │
+   │  ◄────────────────────────── │                           │
+   │                              │                           │
+   │  7. Le SDK Anam JS se        │                           │
+   │     connecte en WebRTC       │                           │
+   │  ──────────────────────────────────────────────────────► │
+   │                              │                           │
+   │  8. Avatar vidéo + audio     │                           │
+   │  ◄────────────────────────────────────────────────────── │
+   │     en streaming temps réel  │                           │
+```
+
+**Détail de chaque étape :**
+
+1. **L'étudiant clique « Démarrer la leçon »** sur la page `Lesson.cshtml`. Le navigateur envoie une requête `POST /api/anam/session-token` avec l'ID de la formation et l'avatar choisi.
+
+2. **Le serveur construit un prompt pédagogique** en français à partir du titre, de la description et du contenu de la formation (ou de la modalité si elle est précisée). Le contenu est tronqué à 1500 caractères pour limiter les tokens par tour de conversation.
+
+3. **Le serveur appelle l'API Anam** (`POST https://api.anam.ai/v1/auth/session-token`) en envoyant :
+   - L'identité de l'avatar (`avatarId`, `avatarModel`, `voiceId`)
+   - Le modèle LLM à utiliser (GPT-4o-mini)
+   - Le prompt système (« Tu es Said, un tuteur qui enseigne… »)
+   - La durée maximale de la session
+
+4. **L'API Anam renvoie un token de session** éphémère (valable pour une seule session).
+
+5. **Le serveur enregistre la session** dans la table `AiSessions` pour traçabilité.
+
+6. **Le token est renvoyé au navigateur.**
+
+7. **Le SDK JavaScript Anam** (`@anam-ai/js-sdk`) utilise ce token pour établir une connexion **WebRTC** directe avec les serveurs Anam.
+
+8. **L'avatar apparaît en vidéo** dans un élément `<video>` et commence à parler. L'étudiant peut interagir par la voix (push-to-talk) ou par texte.
+
+---
+
+## Prérequis
+
+| Outil | Pourquoi |
+|-------|----------|
+| [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) | Compiler et exécuter le projet |
+| `dotnet-ef` (`dotnet tool install --global dotnet-ef --version 8.*`) | Créer/mettre à jour la base de données |
+| Une **clé API Anam** — inscription gratuite sur [lab.anam.ai](https://lab.anam.ai) → [Clés API](https://lab.anam.ai/api-keys) | Pilote l'avatar IA |
+
+> **Note :** La base de données est SQLite (`avatartutor.db`), aucun serveur SQL séparé n'est nécessaire.
+
+---
+
+## Installation
+
+Toutes les commandes s'exécutent depuis le dossier du projet :
 
 ```powershell
 cd g2soir2026
 ```
 
-### 1. Configure the Anam API key (kept out of the repo via user-secrets)
+### 1. Configurer la clé API Anam (stockée hors du dépôt via user-secrets)
 
 ```powershell
-dotnet user-secrets set "Anam:ApiKey" "<your-anam-api-key>"
+dotnet user-secrets set "Anam:ApiKey" "<votre-clé-api-anam>"
 ```
 
-> The key is stored in `%APPDATA%\Microsoft\UserSecrets\...\secrets.json`, **never** in the project. The app returns a clear 503 until it's set.
+> La clé est stockée dans `%APPDATA%\Microsoft\UserSecrets\...\secrets.json`, **jamais** dans le code source. L'application renvoie une erreur 503 claire tant qu'elle n'est pas configurée.
 
-### 2. Create the database
+### 2. Créer la base de données
 
 ```powershell
 dotnet ef database update
 ```
 
-### 3. Build & run
+> Les migrations EF Core créent toutes les tables nécessaires. Le seed intégré remplit le catalogue avec des formations de démonstration.
+
+### 3. Compiler et lancer
 
 ```powershell
 dotnet build
 dotnet run --launch-profile http
 ```
 
-Then open **http://localhost:5291** — pick a formation and click **Start Lesson**.
-Swagger API docs: **http://localhost:5291/swagger**
+Ouvrez ensuite **http://localhost:5291** — choisissez une formation et cliquez sur **Démarrer la leçon**.
+
+Documentation API Swagger : **http://localhost:5291/swagger**
 
 ---
 
-## Running when antivirus blocks the `.exe` (e.g. Kaspersky)
+## Lancement quand l'antivirus bloque le `.exe` (ex : Kaspersky)
 
-Some antivirus software blocks the generated `g2soir2026.exe`. Run the DLL directly through the trusted .NET host instead — same result:
+Certains antivirus bloquent le fichier `g2soir2026.exe` généré. Exécutez la DLL directement via le host .NET — même résultat :
 
 ```powershell
 dotnet build
@@ -76,44 +191,93 @@ $env:ASPNETCORE_URLS = "http://localhost:5291"
 dotnet bin\Debug\net8.0\g2soir2026.dll
 ```
 
-Or just double-click **`g2soir2026\run-app.cmd`**.
+Ou double-cliquez simplement sur **`g2soir2026\run-app.cmd`**.
 
 ---
 
-## Configuration knobs
+## Configuration
 
-| Setting | Default | Meaning |
-|---------|---------|---------|
-| `Anam:ApiKey` | *(required)* | Your Anam API key (user-secrets). |
-| `Anam:MaxSessionSeconds` | `180` | Hard cap on avatar session length — limits token spend. |
+| Paramètre | Défaut | Description |
+|-----------|--------|-------------|
+| `Anam:ApiKey` | *(obligatoire)* | Votre clé API Anam (via user-secrets). |
+| `Anam:MaxSessionSeconds` | `180` | Durée maximale d'une session avatar (en secondes) — limite la consommation de tokens. |
 
-Set the cap with: `dotnet user-secrets set "Anam:MaxSessionSeconds" "600"`
+Pour modifier la durée maximale :
+
+```powershell
+dotnet user-secrets set "Anam:MaxSessionSeconds" "600"
+```
 
 ---
 
-## Project structure
+## Structure du projet
 
 ```
 g2soir2026.sln
 g2soir2026/
-├─ Controllers/   CatalogueController, FormationController, AnamController (token + logging)
-├─ Services/      IServices<T> + VService<T>        (generic business layer)
-├─ Infra/         IDao<T> + DaoImpl<T>, MyContext   (generic data access, EF Core)
-├─ Models/        Categorie, Formation, Sessionf, User, AiSession
-├─ Pages/         Index (formation list), Lesson (avatar + chat + transcript)
-├─ Migrations/    EF Core migrations
-└─ Program.cs     DI wiring, EF Core, HttpClient, Swagger
+├─ Controllers/
+│   ├─ AnamController.cs         ← Gestion des sessions avatar (token + journalisation)
+│   ├─ CatalogueController.cs    ← API catalogue (formations par catégorie)
+│   ├─ FormationController.cs    ← CRUD formations
+│   ├─ ModuleController.cs       ← CRUD modules
+│   ├─ ModaliteController.cs     ← CRUD modalités (cours, exercices, quiz)
+│   ├─ ApprenantController.cs    ← Gestion des apprenants
+│   └─ InscriptionController.cs  ← Gestion des inscriptions
+│
+├─ Services/
+│   ├─ IServices<T>              ← Interface générique (contrat métier)
+│   └─ VService<T>               ← Implémentation générique (CRUD)
+│
+├─ Infra/
+│   ├─ IDao<T>                   ← Interface générique d'accès aux données
+│   ├─ DaoImpl<T>                ← Implémentation via EF Core
+│   └─ MyContext                 ← DbContext (config BDD + seed de données)
+│
+├─ Models/
+│   ├─ Formation.cs              ← Cours (titre, description, contenu, prix, durée)
+│   ├─ Categorie.cs              ← Catégorie de formations
+│   ├─ Module.cs                 ← Chapitre d'une formation
+│   ├─ Modalite.cs               ← Unité pédagogique (Cours/Exercice/Quiz/Examen)
+│   ├─ Question.cs               ← Question de quiz/examen
+│   ├─ AiSession.cs              ← Session IA journalisée
+│   ├─ Apprenant.cs              ← Profil étudiant
+│   ├─ Inscription.cs            ← Inscription à une formation
+│   └─ Sessionf.cs               ← Session de formation
+│
+├─ Pages/
+│   ├─ Index.cshtml              ← Page d'accueil (catalogue de formations)
+│   ├─ FormationDetail.cshtml    ← Détail d'une formation (modules + modalités)
+│   ├─ Lesson.cshtml             ← Page de leçon (avatar vidéo + chat + transcription)
+│   ├─ Quiz.cshtml               ← Interface de quiz
+│   ├─ Exercice.cshtml           ← Interface d'exercice
+│   ├─ Manage.cshtml             ← Gestion / administration
+│   └─ Admin/                    ← Pages d'administration
+│
+├─ Migrations/                   ← Migrations EF Core (historique du schéma BDD)
+├─ wwwroot/                      ← Fichiers statiques (CSS, JS, images)
+└─ Program.cs                    ← Point d'entrée : DI, EF Core, HttpClient, Swagger
 ```
 
-## How the avatar integration works
+---
 
-1. Browser calls `POST /api/anam/session-token` with a `formationId`.
-2. `AnamController` builds a French teaching prompt from the formation, calls Anam's `/v1/auth/session-token` (server-side, with the secret key), logs an `AiSession`, and returns an ephemeral token.
-3. The browser (`Lesson.cshtml`) hands the token to the Anam JS SDK, which streams the live avatar over WebRTC into a `<video>` element.
+## Endpoints API principaux
+
+| Méthode | Route | Description |
+|---------|-------|-------------|
+| `GET` | `/api/anam/avatars` | Liste les avatars disponibles (clé + nom) |
+| `POST` | `/api/anam/session-token` | Crée un token de session pour démarrer une leçon IA |
+| `GET` | `/api/catalogue` | Liste les formations groupées par catégorie |
+| `GET` | `/api/formation` | Liste toutes les formations |
+| `GET` | `/api/formation/{id}` | Détail d'une formation |
+| `GET` | `/api/module` | Liste tous les modules |
+| `GET` | `/api/modalite` | Liste toutes les modalités |
+
+> Documentation interactive complète disponible sur `/swagger` en mode développement.
 
 ---
 
 ## Notes
 
-- `anam-mcp-main/` (reference material for the Anam MCP server) is intentionally excluded from this repo.
-- MVP scope: no authentication, no DTO layer — students are anonymous.
+- **Pas d'authentification** — Les étudiants sont anonymes (scope MVP).
+- **Base SQLite** — Le fichier `avatartutor.db` est créé automatiquement au premier lancement. Les migrations et le seed s'exécutent au démarrage.
+- **Déploiement** — Le projet supporte le déploiement sur Render (ou tout PaaS) via la variable d'environnement `$PORT`.
