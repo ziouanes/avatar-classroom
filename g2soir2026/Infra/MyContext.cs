@@ -147,6 +147,20 @@ namespace g2soir2026.Infra
                     Prix = 149.50m,
                     DureeHeures = 15,
                     CategorieId = 2
+                },
+                new Formation
+                {
+                    Id = 3,
+                    Titre = "Maîtriser React.js",
+                    Description = "Créez des interfaces utilisateurs modernes et réactives avec React et les Hooks.",
+                    Contenu = "1. React est une bibliothèque JavaScript pour créer des interfaces utilisateurs. "
+                        + "2. Les composants permettent de découper l'UI en éléments réutilisables. "
+                        + "3. Les hooks (useState, useEffect) gèrent l'état et le cycle de vie dans les composants fonctionnels. "
+                        + "4. Le Virtual DOM permet de mettre à jour le navigateur efficacement. "
+                        + "5. React Router gère la navigation dans une application monopage (SPA).",
+                    Prix = 129.99m,
+                    DureeHeures = 25,
+                    CategorieId = 1
                 }
             );
 
@@ -159,10 +173,27 @@ namespace g2soir2026.Infra
                     Description = "Types, classes et LINQ.",
                     Ordre = 1,
                     FormationId = 1
+                },
+                new Module
+                {
+                    Id = 2,
+                    Titre = "Fondamentaux des réseaux",
+                    Description = "TCP/IP, routage, DNS et bases des réseaux cloud.",
+                    Ordre = 1,
+                    FormationId = 2
+                },
+                new Module
+                {
+                    Id = 3,
+                    Titre = "Maîtriser React.js",
+                    Description = "Créez des interfaces utilisateurs modernes et réactives avec React et les Hooks.",
+                    Ordre = 1,
+                    FormationId = 3
                 }
             );
 
             modelBuilder.Entity<Modalite>().HasData(
+                // ── Module 1 : C# ──
                 new Modalite
                 {
                     Id = 1,
@@ -184,21 +215,92 @@ namespace g2soir2026.Infra
                     Contenu = "Vérifiez votre compréhension des fondamentaux du C#.",
                     Ordre = 2,
                     ModuleId = 1
+                },
+                // ── Module 2 : Réseaux ──
+                new Modalite
+                {
+                    Id = 4,
+                    Titre = "Leçon : fondamentaux des réseaux",
+                    Type = ModaliteType.Cours,
+                    Contenu = "1. Une adresse IP identifie un hôte ; un masque de sous-réseau sépare les bits réseau des bits hôte. "
+                        + "2. TCP est fiable et ordonné ; UDP est rapide et sans connexion. "
+                        + "3. Le DNS résout les noms comme exemple.com en adresses IP. "
+                        + "4. Un routeur transmet les paquets entre les réseaux à l'aide d'une table de routage. "
+                        + "5. Les ports (80 HTTP, 443 HTTPS) permettent à un hôte d'exécuter plusieurs services.",
+                    Ordre = 1,
+                    ModuleId = 2
+                },
+                new Modalite
+                {
+                    Id = 5,
+                    Titre = "Quiz : les bases des réseaux",
+                    Type = ModaliteType.Quiz,
+                    Contenu = "Vérifiez votre compréhension des fondamentaux des réseaux.",
+                    Ordre = 2,
+                    ModuleId = 2
+                },
+                // ── Module 3 : React ──
+                new Modalite
+                {
+                    Id = 3,
+                    Titre = "Leçon : Introduction à React",
+                    Type = ModaliteType.Cours,
+                    Contenu = "1. React est une bibliothèque JavaScript pour créer des interfaces utilisateurs. "
+                        + "2. Les composants permettent de découper l'UI en éléments réutilisables. "
+                        + "3. Les hooks (useState, useEffect) gèrent l'état et le cycle de vie dans les composants fonctionnels. "
+                        + "4. Le Virtual DOM permet de mettre à jour le navigateur efficacement. "
+                        + "5. React Router gère la navigation dans une application monopage (SPA).",
+                    Ordre = 1,
+                    ModuleId = 3
+                },
+                new Modalite
+                {
+                    Id = 6,
+                    Titre = "Quiz : les bases de React",
+                    Type = ModaliteType.Quiz,
+                    Contenu = "Vérifiez votre compréhension des fondamentaux de React.",
+                    Ordre = 2,
+                    ModuleId = 3
                 }
             );
 
             modelBuilder.Entity<Question>().HasData(
+                // Quiz C# (ModaliteId = 2)
                 new Question { Id = 1, Enonce = "Quel mot-clé définit un type valeur ?", Ordre = 1, ModaliteId = 2 },
-                new Question { Id = 2, Enonce = "Sur quoi LINQ opère-t-il ?", Ordre = 2, ModaliteId = 2 }
+                new Question { Id = 2, Enonce = "Sur quoi LINQ opère-t-il ?", Ordre = 2, ModaliteId = 2 },
+                // Quiz Réseaux (ModaliteId = 5)
+                new Question { Id = 3, Enonce = "Quel protocole est fiable et ordonné ?", Ordre = 1, ModaliteId = 5 },
+                new Question { Id = 4, Enonce = "Quel service résout les noms de domaine en adresses IP ?", Ordre = 2, ModaliteId = 5 },
+                // Quiz React (ModaliteId = 6)
+                new Question { Id = 5, Enonce = "Quel hook gère l'état local d'un composant React ?", Ordre = 1, ModaliteId = 6 },
+                new Question { Id = 6, Enonce = "Que fait le Virtual DOM dans React ?", Ordre = 2, ModaliteId = 6 }
             );
 
             modelBuilder.Entity<Choix>().HasData(
+                // Q1 – C# (struct)
                 new Choix { Id = 1, Texte = "struct", EstCorrecte = true, QuestionId = 1 },
                 new Choix { Id = 2, Texte = "class", EstCorrecte = false, QuestionId = 1 },
                 new Choix { Id = 3, Texte = "interface", EstCorrecte = false, QuestionId = 1 },
+                // Q2 – C# (LINQ → collections)
                 new Choix { Id = 4, Texte = "Les collections", EstCorrecte = true, QuestionId = 2 },
                 new Choix { Id = 5, Texte = "Les fichiers uniquement", EstCorrecte = false, QuestionId = 2 },
-                new Choix { Id = 6, Texte = "Les threads", EstCorrecte = false, QuestionId = 2 }
+                new Choix { Id = 6, Texte = "Les threads", EstCorrecte = false, QuestionId = 2 },
+                // Q3 – Réseaux (TCP)
+                new Choix { Id = 7, Texte = "TCP", EstCorrecte = true, QuestionId = 3 },
+                new Choix { Id = 8, Texte = "UDP", EstCorrecte = false, QuestionId = 3 },
+                new Choix { Id = 9, Texte = "ICMP", EstCorrecte = false, QuestionId = 3 },
+                // Q4 – Réseaux (DNS)
+                new Choix { Id = 10, Texte = "DNS", EstCorrecte = true, QuestionId = 4 },
+                new Choix { Id = 11, Texte = "DHCP", EstCorrecte = false, QuestionId = 4 },
+                new Choix { Id = 12, Texte = "FTP", EstCorrecte = false, QuestionId = 4 },
+                // Q5 – React (useState)
+                new Choix { Id = 13, Texte = "useState", EstCorrecte = true, QuestionId = 5 },
+                new Choix { Id = 14, Texte = "useEffect", EstCorrecte = false, QuestionId = 5 },
+                new Choix { Id = 15, Texte = "useRef", EstCorrecte = false, QuestionId = 5 },
+                // Q6 – React (Virtual DOM)
+                new Choix { Id = 16, Texte = "Il met à jour le navigateur efficacement", EstCorrecte = true, QuestionId = 6 },
+                new Choix { Id = 17, Texte = "Il compile le JavaScript", EstCorrecte = false, QuestionId = 6 },
+                new Choix { Id = 18, Texte = "Il stocke les données utilisateur", EstCorrecte = false, QuestionId = 6 }
             );
         }
     }

@@ -15,7 +15,7 @@ namespace g2soir2026.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.28");
+            modelBuilder.HasAnnotation("ProductVersion", "8.0.29");
 
             modelBuilder.Entity("g2soir2026.Models.AiSession", b =>
                 {
@@ -154,6 +154,90 @@ namespace g2soir2026.Migrations
                             EstCorrecte = false,
                             QuestionId = 2,
                             Texte = "Les threads"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            EstCorrecte = true,
+                            QuestionId = 3,
+                            Texte = "TCP"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            EstCorrecte = false,
+                            QuestionId = 3,
+                            Texte = "UDP"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            EstCorrecte = false,
+                            QuestionId = 3,
+                            Texte = "ICMP"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            EstCorrecte = true,
+                            QuestionId = 4,
+                            Texte = "DNS"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            EstCorrecte = false,
+                            QuestionId = 4,
+                            Texte = "DHCP"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            EstCorrecte = false,
+                            QuestionId = 4,
+                            Texte = "FTP"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            EstCorrecte = true,
+                            QuestionId = 5,
+                            Texte = "useState"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            EstCorrecte = false,
+                            QuestionId = 5,
+                            Texte = "useEffect"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            EstCorrecte = false,
+                            QuestionId = 5,
+                            Texte = "useRef"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            EstCorrecte = true,
+                            QuestionId = 6,
+                            Texte = "Il met à jour le navigateur efficacement"
+                        },
+                        new
+                        {
+                            Id = 17,
+                            EstCorrecte = false,
+                            QuestionId = 6,
+                            Texte = "Il compile le JavaScript"
+                        },
+                        new
+                        {
+                            Id = 18,
+                            EstCorrecte = false,
+                            QuestionId = 6,
+                            Texte = "Il stocke les données utilisateur"
                         });
                 });
 
@@ -208,6 +292,16 @@ namespace g2soir2026.Migrations
                             DureeHeures = 15,
                             Prix = 149.50m,
                             Titre = "Fondamentaux des réseaux"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            CategorieId = 1,
+                            Contenu = "1. React est une bibliothèque JavaScript pour créer des interfaces utilisateurs. 2. Les composants permettent de découper l'UI en éléments réutilisables. 3. Les hooks (useState, useEffect) gèrent l'état et le cycle de vie dans les composants fonctionnels. 4. Le Virtual DOM permet de mettre à jour le navigateur efficacement. 5. React Router gère la navigation dans une application monopage (SPA).",
+                            Description = "Créez des interfaces utilisateurs modernes et réactives avec React et les Hooks.",
+                            DureeHeures = 25,
+                            Prix = 129.99m,
+                            Titre = "Maîtriser React.js"
                         });
                 });
 
@@ -285,6 +379,42 @@ namespace g2soir2026.Migrations
                             Ordre = 2,
                             Titre = "Quiz : les bases du C#",
                             Type = "Quiz"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Contenu = "1. Une adresse IP identifie un hôte ; un masque de sous-réseau sépare les bits réseau des bits hôte. 2. TCP est fiable et ordonné ; UDP est rapide et sans connexion. 3. Le DNS résout les noms comme exemple.com en adresses IP. 4. Un routeur transmet les paquets entre les réseaux à l'aide d'une table de routage. 5. Les ports (80 HTTP, 443 HTTPS) permettent à un hôte d'exécuter plusieurs services.",
+                            ModuleId = 2,
+                            Ordre = 1,
+                            Titre = "Leçon : fondamentaux des réseaux",
+                            Type = "Cours"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Contenu = "Vérifiez votre compréhension des fondamentaux des réseaux.",
+                            ModuleId = 2,
+                            Ordre = 2,
+                            Titre = "Quiz : les bases des réseaux",
+                            Type = "Quiz"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Contenu = "1. React est une bibliothèque JavaScript pour créer des interfaces utilisateurs. 2. Les composants permettent de découper l'UI en éléments réutilisables. 3. Les hooks (useState, useEffect) gèrent l'état et le cycle de vie dans les composants fonctionnels. 4. Le Virtual DOM permet de mettre à jour le navigateur efficacement. 5. React Router gère la navigation dans une application monopage (SPA).",
+                            ModuleId = 3,
+                            Ordre = 1,
+                            Titre = "Leçon : Introduction à React",
+                            Type = "Cours"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Contenu = "Vérifiez votre compréhension des fondamentaux de React.",
+                            ModuleId = 3,
+                            Ordre = 2,
+                            Titre = "Quiz : les bases de React",
+                            Type = "Quiz"
                         });
                 });
 
@@ -321,6 +451,22 @@ namespace g2soir2026.Migrations
                             FormationId = 1,
                             Ordre = 1,
                             Titre = "Les bases du C#"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "TCP/IP, routage, DNS et bases des réseaux cloud.",
+                            FormationId = 2,
+                            Ordre = 1,
+                            Titre = "Fondamentaux des réseaux"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "Créez des interfaces utilisateurs modernes et réactives avec React et les Hooks.",
+                            FormationId = 3,
+                            Ordre = 1,
+                            Titre = "Maîtriser React.js"
                         });
                 });
 
@@ -359,6 +505,34 @@ namespace g2soir2026.Migrations
                             Id = 2,
                             Enonce = "Sur quoi LINQ opère-t-il ?",
                             ModaliteId = 2,
+                            Ordre = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Enonce = "Quel protocole est fiable et ordonné ?",
+                            ModaliteId = 5,
+                            Ordre = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Enonce = "Quel service résout les noms de domaine en adresses IP ?",
+                            ModaliteId = 5,
+                            Ordre = 2
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Enonce = "Quel hook gère l'état local d'un composant React ?",
+                            ModaliteId = 6,
+                            Ordre = 1
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Enonce = "Que fait le Virtual DOM dans React ?",
+                            ModaliteId = 6,
                             Ordre = 2
                         });
                 });
