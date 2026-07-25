@@ -1,4 +1,4 @@
-# AvatarTutor — Classe Virtuelle avec Tuteur IA
+# Avatar Classroom — Classe Virtuelle avec Tuteur IA
 
 Une application web où un étudiant parcourt un catalogue de formations, choisit un cours et suit une **leçon en direct avec un tuteur avatar IA** qui enseigne le sujet et répond à ses questions — par la voix ou par chat texte.
 
