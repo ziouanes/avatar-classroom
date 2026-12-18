@@ -1,188 +1,218 @@
-# Avatar Classroom — Classe Virtuelle avec Tuteur IA
+# Avatar Classroom: Virtual Classroom with a Talking Avatar Tutor
 
-Une application web où un étudiant parcourt un catalogue de formations, choisit un cours et suit une **leçon en direct avec un tuteur avatar IA** qui enseigne le sujet et répond à ses questions — par la voix ou par chat texte.
+A web application where a learner browses a training catalog, picks a course and follows a **live lesson with a talking avatar tutor** that teaches the topic and answers questions, by voice or by text chat.
 
-Construite sur **ASP.NET Core .NET 8** (architecture en couches : **Controllers → Services → DAO / EF Core**, base SQLite) et propulsée par le SDK d'avatar parlant **[Anam AI](https://anam.ai)**.
+Built on **ASP.NET Core (.NET 8)** with a layered architecture (**Controllers, Services, DAO / EF Core**, SQLite database) and powered by the **[Anam](https://anam.ai)** talking-avatar SDK.
 
-> Projet initialement créé sous le nom `g2soir2026` (catalogue de formations), étendu avec une fonctionnalité de leçon en direct pilotée par un avatar IA.
+The project was originally created as `g2soir2026` (a training catalog) and was then extended with the live avatar lesson feature. The user interface and the lesson content are in French.
 
----
+## Features
 
-## Fonctionnalités
+- **Training catalog**: browse courses grouped by category, with description, price and duration.
+- **Course details and enrollment**: view a course's modules and learning activities and enroll in it.
+- **Live avatar lesson**: start a lesson in one click; an animated avatar teaches the selected course (or a specific lesson activity) in French. Two avatar personas are available (Said and Omar).
+- **Voice interaction (push-to-talk)**: the microphone is muted by default; hold the talk button to speak to the avatar, which keeps echo from cutting off your speech.
+- **Text chat**: as an alternative to the microphone, type a question and the avatar answers out loud.
+- **Live transcript**: the whole exchange (your questions and the avatar's answers) is displayed in real time in a side panel.
+- **Session logging**: every lesson started is saved in the `AiSessions` table (course, learner name, timestamp).
+- **Cost-conscious configuration**: short system prompt, brief answers (2 sentences maximum), the GPT-4o-mini language model, course material truncated to 1500 characters, and a session length capped at 3 minutes by default.
+- **Quizzes and exercises**: each course contains modules whose activities can be a lesson, an exercise, a quiz or an exam; quiz answers are scored and attempts are recorded.
+- **Administration pages**: manage categories, courses, modules, activities, quiz questions, learners and enrollments.
+- **REST API** documented with Swagger in development mode.
 
-- 📚 **Catalogue de formations** — Parcourir les formations disponibles, organisées par catégories, avec description, prix et durée.
-- 🎓 **Leçon en direct avec avatar IA** — Démarrer une leçon en un clic : un avatar animé (Anam « Cara ») enseigne le cours choisi en français.
-- 🎤 **Interaction vocale (push-to-talk)** — Le micro est coupé par défaut ; maintenez le bouton 🎤 pour parler à l'avatar, ce qui évite que l'écho coupe votre parole.
-- ⌨️ **Chat texte** — Alternative au micro : tapez votre question, l'avatar répond oralement.
-- 📝 **Transcription en direct** — Tout l'échange (vos questions et les réponses de l'avatar) est affiché en temps réel dans un panneau latéral.
-- 📊 **Journalisation des sessions** — Chaque leçon démarrée est enregistrée dans la table `AiSessions` (formation, nom de l'étudiant, horodatage).
-- 💰 **Optimisé en tokens** — Prompt système court, réponses brèves (2 phrases max), modèle GPT-4o-mini (le moins cher), et durée de session plafonnée à 3 minutes par défaut.
-- 📝 **Quiz et exercices** — Chaque formation peut contenir des modules avec des modalités de type Cours, Exercice, Quiz ou Examen.
-- 🛠️ **Interface d'administration** — Gestion des formations, modules et modalités via des pages dédiées.
+## How It Works
 
----
-
-## Comment ça marche
-
-### Architecture globale
+### Overall architecture
 
 ```
-┌─────────────┐      ┌──────────────────────┐      ┌─────────────┐
-│  Navigateur │◄────►│  ASP.NET Core (.NET 8)│◄────►│  SQLite DB  │
-│  (Razor +   │      │                      │      │ (formations,│
-│   Anam SDK) │      │  Controllers         │      │  sessions…) │
-└──────┬──────┘      │  Services            │      └─────────────┘
-       │             │  DAO (EF Core)       │
-       │             └──────────┬───────────┘
+┌─────────────┐      ┌───────────────────────┐      ┌─────────────┐
+│  Browser    │◄────►│  ASP.NET Core (.NET 8)│◄────►│  SQLite DB  │
+│  (Razor +   │      │                       │      │ (courses,   │
+│   Anam SDK) │      │  Controllers          │      │  sessions)  │
+└──────┬──────┘      │  Services             │      └─────────────┘
+       │             │  DAO (EF Core)        │
+       │             └──────────┬────────────┘
        │                        │
        │                        ▼
        │             ┌──────────────────────┐
-       └────────────►│   API Anam AI        │
-         WebRTC      │  (avatar + voix +    │
-         (vidéo +    │   LLM GPT-4o-mini)   │
+       └────────────►│   Anam API           │
+         WebRTC      │  (avatar + voice +   │
+         (video +    │   GPT-4o-mini)       │
           audio)     └──────────────────────┘
 ```
 
-L'application suit une **architecture 3 couches** classique :
+The application follows a classic **3-layer architecture**:
 
-| Couche | Rôle | Fichiers |
+| Layer | Role | Files |
 |--------|------|----------|
-| **Controllers** | Reçoivent les requêtes HTTP (API REST + pages Razor) | `AnamController`, `FormationController`, `CatalogueController`, etc. |
-| **Services** | Logique métier générique (CRUD) | `IServices<T>` → `VService<T>` |
-| **DAO / Infra** | Accès aux données via Entity Framework Core | `IDao<T>` → `DaoImpl<T>`, `MyContext` |
+| **Controllers** | Handle HTTP requests (REST API + Razor Pages) | `AnamController`, `FormationController`, `CatalogueController`, etc. |
+| **Services** | Generic business logic (CRUD) | `IServices<T>` → `VService<T>` |
+| **DAO / Infra** | Data access through Entity Framework Core | `IDao<T>` → `DaoImpl<T>`, `MyContext` |
 
-### Modèle de données
+### Data model
 
 ```
 Categorie (1) ──► (N) Formation (1) ──► (N) Module (1) ──► (N) Modalite
                           │                                      │
-                          │                                      ├── Type : Cours / Exercice / Quiz / Examen
-                          │                                      ├── Contenu (support pédagogique)
-                          │                                      └── Questions (pour Quiz / Examen)
+                          │                                      ├── Type: Lesson / Exercise / Quiz / Exam
+                          │                                      ├── Content (learning material)
+                          │                                      └── Questions (for quizzes / exams)
                           │
-                          ├──► (N) Sessionf (sessions de formation)
-                          └──► (N) AiSession (sessions IA journalisées)
+                          ├──► (N) Sessionf (training sessions)
+                          └──► (N) AiSession (logged avatar lessons)
 ```
 
-- **Formation** : un cours avec titre, description, contenu pédagogique, prix et durée.
-- **Module** : un chapitre au sein d'une formation (ex: « Module 1 — Introduction »).
-- **Modalite** : une unité pédagogique au sein d'un module — peut être un Cours, un Exercice, un Quiz ou un Examen. Chaque modalité a son propre contenu et peut contenir des questions.
-- **AiSession** : trace chaque leçon IA démarrée (quelle formation, quel étudiant, quand).
+- **Formation**: a course with a title, description, learning content, price and duration.
+- **Module**: a chapter within a course.
+- **Modalite**: a learning activity within a module: a lesson, an exercise, a quiz or an exam. Each activity has its own content and can hold questions.
+- **Question / Choix**: quiz or exam questions and their answer choices.
+- **Apprenant / Inscription / Tentative**: learners, their enrollments and their quiz attempts.
+- **AiSession**: records every avatar lesson started (which course, which learner, when).
 
-### Flux d'une leçon IA — étape par étape
+### Lesson flow, step by step
 
 ```
-Étudiant                    Serveur ASP.NET              API Anam AI
+Learner                     ASP.NET server               Anam API
    │                              │                           │
-   │  1. Clique "Démarrer"        │                           │
+   │  1. Clicks "Start"           │                           │
    │  ──────────────────────────► │                           │
    │  POST /api/anam/session-token│                           │
    │  { formationId, avatarKey }  │                           │
    │                              │                           │
-   │                              │  2. Construit le prompt   │
-   │                              │     à partir du contenu   │
-   │                              │     de la formation       │
+   │                              │  2. Builds the prompt     │
+   │                              │     from the course       │
+   │                              │     content               │
    │                              │                           │
-   │                              │  3. Appelle l'API Anam    │
-   │                              │  ──────────────────────► │
-   │                              │  POST /v1/auth/session-   │
-   │                              │  token (clé API secrète)  │
+   │                              │  3. Calls the Anam API    │
+   │                              │  ──────────────────────►  │
+   │                              │  POST /v1/auth/           │
+   │                              │  session-token            │
+   │                              │  (secret API key)         │
    │                              │                           │
-   │                              │  4. Reçoit un token       │
-   │                              │  ◄────────────────────── │
+   │                              │  4. Receives a token      │
+   │                              │  ◄──────────────────────  │
    │                              │  { sessionToken: "..." }  │
    │                              │                           │
-   │                              │  5. Enregistre une        │
-   │                              │     AiSession en BDD      │
+   │                              │  5. Saves an AiSession    │
+   │                              │     in the database       │
    │                              │                           │
-   │  6. Reçoit le token          │                           │
+   │  6. Receives the token       │                           │
    │  ◄────────────────────────── │                           │
    │                              │                           │
-   │  7. Le SDK Anam JS se        │                           │
-   │     connecte en WebRTC       │                           │
+   │  7. The Anam JS SDK connects │                           │
+   │     over WebRTC              │                           │
    │  ──────────────────────────────────────────────────────► │
    │                              │                           │
-   │  8. Avatar vidéo + audio     │                           │
+   │  8. Avatar video + audio     │                           │
    │  ◄────────────────────────────────────────────────────── │
-   │     en streaming temps réel  │                           │
+   │     streamed in real time    │                           │
 ```
 
-**Détail de chaque étape :**
+1. **The learner clicks "Start the lesson"** on the `Lesson.cshtml` page. The browser sends `POST /api/anam/session-token` with the course ID and the chosen avatar.
+2. **The server builds a teaching prompt** in French from the title, description and content of the course (or of the activity, if one is specified). The content is truncated to 1500 characters to limit the tokens used per conversation turn.
+3. **The server calls the Anam API** (`POST /v1/auth/session-token`) with the avatar identity (`avatarId`, `avatarModel`, `voiceId`), the language model to use (GPT-4o-mini), the system prompt and the maximum session length.
+4. **The Anam API returns a short-lived session token** (valid for a single session).
+5. **The server records the session** in the `AiSessions` table for traceability.
+6. **The token is sent back to the browser.**
+7. **The Anam JavaScript SDK** (`@anam-ai/js-sdk`) uses the token to open a direct **WebRTC** connection with the Anam servers.
+8. **The avatar appears** in a `<video>` element and starts speaking. The learner can interact by voice (push-to-talk) or by text.
 
-1. **L'étudiant clique « Démarrer la leçon »** sur la page `Lesson.cshtml`. Le navigateur envoie une requête `POST /api/anam/session-token` avec l'ID de la formation et l'avatar choisi.
+## Tech Stack
 
-2. **Le serveur construit un prompt pédagogique** en français à partir du titre, de la description et du contenu de la formation (ou de la modalité si elle est précisée). Le contenu est tronqué à 1500 caractères pour limiter les tokens par tour de conversation.
+- C# / ASP.NET Core 8 (Web API controllers + Razor Pages)
+- Entity Framework Core 8 with SQLite
+- Swashbuckle (Swagger / OpenAPI)
+- Anam JavaScript SDK (`@anam-ai/js-sdk`) for the streaming avatar
+- Docker (multi-stage build) and a Render blueprint (`render.yaml`) for deployment
 
-3. **Le serveur appelle l'API Anam** (`POST https://api.anam.ai/v1/auth/session-token`) en envoyant :
-   - L'identité de l'avatar (`avatarId`, `avatarModel`, `voiceId`)
-   - Le modèle LLM à utiliser (GPT-4o-mini)
-   - Le prompt système (« Tu es Said, un tuteur qui enseigne… »)
-   - La durée maximale de la session
+## Project Structure
 
-4. **L'API Anam renvoie un token de session** éphémère (valable pour une seule session).
+```
+g2soir2026.sln
+Dockerfile                       ← Multi-stage .NET 8 build
+render.yaml                      ← Render deployment blueprint
+g2soir2026/
+├─ Controllers/
+│   ├─ AnamController.cs         ← Avatar sessions (token + logging)
+│   ├─ CatalogueController.cs    ← Catalog API (categories)
+│   ├─ FormationController.cs    ← Course CRUD
+│   ├─ ModuleController.cs       ← Module CRUD
+│   ├─ ModaliteController.cs     ← Activity CRUD (lessons, exercises, quizzes)
+│   ├─ ApprenantController.cs    ← Learner management
+│   └─ InscriptionController.cs  ← Enrollment management
+├─ Services/
+│   ├─ IServices<T>              ← Generic interface (business contract)
+│   └─ VService<T>               ← Generic implementation (CRUD)
+├─ Infra/
+│   ├─ IDao<T>                   ← Generic data access interface
+│   ├─ DaoImpl<T>                ← EF Core implementation
+│   └─ MyContext                 ← DbContext (database configuration + seed data)
+├─ Models/                       ← Formation, Categorie, Module, Modalite, Question, Choix,
+│                                  AiSession, Apprenant, Inscription, Tentative, Sessionf, ...
+├─ Pages/
+│   ├─ Index.cshtml              ← Home page (course catalog)
+│   ├─ FormationDetail.cshtml    ← Course details (modules + activities, enrollment)
+│   ├─ Lesson.cshtml             ← Lesson page (avatar video + chat + transcript)
+│   ├─ Quiz.cshtml               ← Quiz page
+│   ├─ Exercice.cshtml           ← Exercise page
+│   ├─ Manage.cshtml             ← Course management
+│   └─ Admin/                    ← Administration pages
+├─ Migrations/                   ← EF Core migrations (schema history + seed data)
+├─ wwwroot/                      ← Static files (CSS, JS)
+├─ run-app.cmd                   ← Starts the app through the DLL (Windows)
+└─ Program.cs                    ← Entry point: DI, EF Core, HttpClient, Swagger
+```
 
-5. **Le serveur enregistre la session** dans la table `AiSessions` pour traçabilité.
+## Getting Started
 
-6. **Le token est renvoyé au navigateur.**
+### Prerequisites
 
-7. **Le SDK JavaScript Anam** (`@anam-ai/js-sdk`) utilise ce token pour établir une connexion **WebRTC** directe avec les serveurs Anam.
-
-8. **L'avatar apparaît en vidéo** dans un élément `<video>` et commence à parler. L'étudiant peut interagir par la voix (push-to-talk) ou par texte.
-
----
-
-## Prérequis
-
-| Outil | Pourquoi |
+| Tool | Why |
 |-------|----------|
-| [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) | Compiler et exécuter le projet |
-| `dotnet-ef` (`dotnet tool install --global dotnet-ef --version 8.*`) | Créer/mettre à jour la base de données |
-| Une **clé API Anam** — inscription gratuite sur [lab.anam.ai](https://lab.anam.ai) → [Clés API](https://lab.anam.ai/api-keys) | Pilote l'avatar IA |
+| [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) | Build and run the project |
+| `dotnet-ef` (`dotnet tool install --global dotnet-ef --version 8.*`) | Create or update the database manually (optional, migrations also run at start-up) |
+| An **Anam API key** | Drives the avatar |
 
-> **Note :** La base de données est SQLite (`avatartutor.db`), aucun serveur SQL séparé n'est nécessaire.
+The database is SQLite (`avatartutor.db`); no separate database server is needed.
 
----
+### Installation
 
-## Installation
-
-Toutes les commandes s'exécutent depuis le dossier du projet :
+All commands are run from the project folder:
 
 ```powershell
 cd g2soir2026
 ```
 
-### 1. Configurer la clé API Anam (stockée hors du dépôt via user-secrets)
+#### 1. Configure the Anam API key (stored outside the repository with user-secrets)
 
 ```powershell
-dotnet user-secrets set "Anam:ApiKey" "<votre-clé-api-anam>"
+dotnet user-secrets set "Anam:ApiKey" "<your-anam-api-key>"
 ```
 
-> La clé est stockée dans `%APPDATA%\Microsoft\UserSecrets\...\secrets.json`, **jamais** dans le code source. L'application renvoie une erreur 503 claire tant qu'elle n'est pas configurée.
+The key is stored in your local user-secrets store, never in the source code. The application returns a clear 503 error until it is configured.
 
-### 2. Créer la base de données
+#### 2. Create the database
 
 ```powershell
 dotnet ef database update
 ```
 
-> Les migrations EF Core créent toutes les tables nécessaires. Le seed intégré remplit le catalogue avec des formations de démonstration.
+The EF Core migrations create all the tables, and the built-in seed fills the catalog with sample courses. Migrations are also applied automatically when the application starts.
 
-### 3. Compiler et lancer
+#### 3. Build and run
 
 ```powershell
 dotnet build
 dotnet run --launch-profile http
 ```
 
-Ouvrez ensuite **http://localhost:5291** — choisissez une formation et cliquez sur **Démarrer la leçon**.
+Then open `http://localhost:5291`, choose a course and click **Start the lesson**.
 
-Documentation API Swagger : **http://localhost:5291/swagger**
+Swagger API documentation (development mode): `http://localhost:5291/swagger`
 
----
+### Running when an antivirus blocks the `.exe`
 
-## Lancement quand l'antivirus bloque le `.exe` (ex : Kaspersky)
-
-Certains antivirus bloquent le fichier `g2soir2026.exe` généré. Exécutez la DLL directement via le host .NET — même résultat :
+Some antivirus products block the built `g2soir2026.exe`. Run the DLL directly through the .NET host instead, with the same result:
 
 ```powershell
 dotnet build
@@ -191,93 +221,58 @@ $env:ASPNETCORE_URLS = "http://localhost:5291"
 dotnet bin\Debug\net8.0\g2soir2026.dll
 ```
 
-Ou double-cliquez simplement sur **`g2soir2026\run-app.cmd`**.
+Or simply double-click `g2soir2026\run-app.cmd`.
 
----
+### Running with Docker
+
+From the repository root:
+
+```bash
+docker build -t avatar-classroom .
+docker run -p 8080:8080 -e PORT=8080 -e ANAM__ApiKey=<your-anam-api-key> avatar-classroom
+```
+
+When the `PORT` environment variable is set, the application listens on that port.
+
+### Deploying to Render
+
+`render.yaml` defines a free Docker web service. Create a Blueprint from the repository in Render, then set the `ANAM__ApiKey` secret in the dashboard. `ANAM__MaxSessionSeconds` defaults to `180`.
 
 ## Configuration
 
-| Paramètre | Défaut | Description |
+| Setting | Default | Description |
 |-----------|--------|-------------|
-| `Anam:ApiKey` | *(obligatoire)* | Votre clé API Anam (via user-secrets). |
-| `Anam:MaxSessionSeconds` | `180` | Durée maximale d'une session avatar (en secondes) — limite la consommation de tokens. |
+| `Anam:ApiKey` | (required) | Your Anam API key (user-secrets locally, `ANAM__ApiKey` as an environment variable). |
+| `Anam:MaxSessionSeconds` | `180` | Maximum length of an avatar session in seconds, which limits token usage. |
+| `ConnectionStrings:DefaultConnection` | `Data Source=avatartutor.db` | SQLite connection string (`appsettings.json`). |
 
-Pour modifier la durée maximale :
+To change the maximum session length:
 
 ```powershell
 dotnet user-secrets set "Anam:MaxSessionSeconds" "600"
 ```
 
----
+## Usage
 
-## Structure du projet
+### Main API endpoints
 
-```
-g2soir2026.sln
-g2soir2026/
-├─ Controllers/
-│   ├─ AnamController.cs         ← Gestion des sessions avatar (token + journalisation)
-│   ├─ CatalogueController.cs    ← API catalogue (formations par catégorie)
-│   ├─ FormationController.cs    ← CRUD formations
-│   ├─ ModuleController.cs       ← CRUD modules
-│   ├─ ModaliteController.cs     ← CRUD modalités (cours, exercices, quiz)
-│   ├─ ApprenantController.cs    ← Gestion des apprenants
-│   └─ InscriptionController.cs  ← Gestion des inscriptions
-│
-├─ Services/
-│   ├─ IServices<T>              ← Interface générique (contrat métier)
-│   └─ VService<T>               ← Implémentation générique (CRUD)
-│
-├─ Infra/
-│   ├─ IDao<T>                   ← Interface générique d'accès aux données
-│   ├─ DaoImpl<T>                ← Implémentation via EF Core
-│   └─ MyContext                 ← DbContext (config BDD + seed de données)
-│
-├─ Models/
-│   ├─ Formation.cs              ← Cours (titre, description, contenu, prix, durée)
-│   ├─ Categorie.cs              ← Catégorie de formations
-│   ├─ Module.cs                 ← Chapitre d'une formation
-│   ├─ Modalite.cs               ← Unité pédagogique (Cours/Exercice/Quiz/Examen)
-│   ├─ Question.cs               ← Question de quiz/examen
-│   ├─ AiSession.cs              ← Session IA journalisée
-│   ├─ Apprenant.cs              ← Profil étudiant
-│   ├─ Inscription.cs            ← Inscription à une formation
-│   └─ Sessionf.cs               ← Session de formation
-│
-├─ Pages/
-│   ├─ Index.cshtml              ← Page d'accueil (catalogue de formations)
-│   ├─ FormationDetail.cshtml    ← Détail d'une formation (modules + modalités)
-│   ├─ Lesson.cshtml             ← Page de leçon (avatar vidéo + chat + transcription)
-│   ├─ Quiz.cshtml               ← Interface de quiz
-│   ├─ Exercice.cshtml           ← Interface d'exercice
-│   ├─ Manage.cshtml             ← Gestion / administration
-│   └─ Admin/                    ← Pages d'administration
-│
-├─ Migrations/                   ← Migrations EF Core (historique du schéma BDD)
-├─ wwwroot/                      ← Fichiers statiques (CSS, JS, images)
-└─ Program.cs                    ← Point d'entrée : DI, EF Core, HttpClient, Swagger
-```
-
----
-
-## Endpoints API principaux
-
-| Méthode | Route | Description |
+| Method | Route | Description |
 |---------|-------|-------------|
-| `GET` | `/api/anam/avatars` | Liste les avatars disponibles (clé + nom) |
-| `POST` | `/api/anam/session-token` | Crée un token de session pour démarrer une leçon IA |
-| `GET` | `/api/catalogue` | Liste les formations groupées par catégorie |
-| `GET` | `/api/formation` | Liste toutes les formations |
-| `GET` | `/api/formation/{id}` | Détail d'une formation |
-| `GET` | `/api/module` | Liste tous les modules |
-| `GET` | `/api/modalite` | Liste toutes les modalités |
+| `GET` | `/api/anam/avatars` | List the available avatars (key + name) |
+| `POST` | `/api/anam/session-token` | Create a session token to start an avatar lesson |
+| `GET`, `POST` | `/api/catalogue` | List or create categories |
+| `GET`, `PUT`, `DELETE` | `/api/catalogue/{id}` | Read, update or delete a category |
+| `GET`, `POST` | `/api/formation` | List or create courses |
+| `GET`, `PUT`, `DELETE` | `/api/formation/{id}` | Read, update or delete a course |
+| `GET`, `POST` | `/api/module` | List or create modules |
+| `GET`, `POST` | `/api/modalite` | List or create activities |
+| `GET`, `POST` | `/api/apprenant` | List or create learners |
+| `GET`, `POST` | `/api/inscription` | List or create enrollments |
 
-> Documentation interactive complète disponible sur `/swagger` en mode développement.
-
----
+Modules, activities and learners also support `GET`, `PUT` and `DELETE` on `/{id}`; enrollments support `GET` and `DELETE` on `/{id}`. The full interactive documentation is available at `/swagger` in development mode.
 
 ## Notes
 
-- **Pas d'authentification** — Les étudiants sont anonymes (scope MVP).
-- **Base SQLite** — Le fichier `avatartutor.db` est créé automatiquement au premier lancement. Les migrations et le seed s'exécutent au démarrage.
-- **Déploiement** — Le projet supporte le déploiement sur Render (ou tout PaaS) via la variable d'environnement `$PORT`.
+- **No authentication**: learners are anonymous (MVP scope).
+- **SQLite database**: `avatartutor.db` is created automatically on first start; migrations and seed data run at start-up.
+- **Deployment**: the application supports Render (or any PaaS) through the `$PORT` environment variable.
